@@ -290,13 +290,14 @@
         return false;
       }
     }
-    function signUp(email, password) {
+    function signUp(email, password, profile) {
       email = normalize(email);
       var users = read(USERS_KEY, {});
       if (users[email]) return Promise.reject(new Error("Un compte existe déjà avec cet email : connectez-vous."));
       var salt = crypto.getRandomValues(new Uint8Array(16));
       return derive(password, salt, ITERATIONS).then(function (hash) {
-        users[email] = { salt: toBase64(salt), hash: hash, iterations: ITERATIONS, created_at: new Date().toISOString() };
+        users[email] = { salt: toBase64(salt), hash: hash, iterations: ITERATIONS, created_at: new Date().toISOString(),
+          first_name: profile.firstName, last_name: profile.lastName };
         write(USERS_KEY, users);
         write(SESSION_KEY, email);
         return email;
@@ -323,6 +324,11 @@
       var email = read(SESSION_KEY, null);
       return email && read(USERS_KEY, {})[email] ? email : null;
     }
+    function profile() {
+      var email = current();
+      var user = email ? read(USERS_KEY, {})[email] : null;
+      return { firstName: (user && user.first_name) || "", lastName: (user && user.last_name) || "" };
+    }
     function vehicles() {
       var email = current();
       return email ? read(VEHICLES_PREFIX + email, []) : [];
@@ -332,7 +338,7 @@
       if (!email) throw new Error("Connectez-vous pour enregistrer un véhicule.");
       write(VEHICLES_PREFIX + email, list);
     }
-    return { available: available, signUp: signUp, signIn: signIn, signOut: signOut, current: current,
+    return { available: available, signUp: signUp, signIn: signIn, signOut: signOut, current: current, profile: profile,
       vehicles: vehicles, saveVehicles: saveVehicles };
   })();
 
@@ -373,17 +379,21 @@
     $("auth-switch").textContent = signup ? "Se connecter" : "Créer un compte";
     $("auth-password").setAttribute("autocomplete", signup ? "new-password" : "current-password");
     $("auth-hint").hidden = !signup;
+    $("auth-names").hidden = !signup;
     $("auth-error").hidden = true;
   }
 
   function submitAuth() {
     var email = $("auth-email").value.trim();
     var password = $("auth-password").value;
+    var firstName = $("auth-first").value.trim();
+    var lastName = $("auth-last").value.trim();
     var error = $("auth-error");
     function fail(message) {
       error.textContent = message;
       error.hidden = false;
     }
+    if (authMode === "signup" && (!firstName || !lastName)) return fail("Indiquez votre prénom et votre nom.");
     if (!Auth.available()) return fail("Votre navigateur ne permet pas la connexion ici (ouvrez le site en https ou via « make serve »).");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Saisissez une adresse email valide.");
     if (password.length < 8) return fail("Le mot de passe doit faire au moins 8 caractères.");
@@ -391,7 +401,8 @@
     button.disabled = true;
     var label = button.textContent;
     button.textContent = "Un instant…";
-    var action = authMode === "signup" ? Auth.signUp(email, password) : Auth.signIn(email, password);
+    var profile = { firstName: firstName.slice(0, 40), lastName: lastName.slice(0, 40) };
+    var action = authMode === "signup" ? Auth.signUp(email, password, profile) : Auth.signIn(email, password);
     action
       .then(function () {
         $("auth-dialog").close();
@@ -413,6 +424,9 @@
     $("account-user").hidden = !email;
     $("account-email").textContent = email || "";
     $("account-email").title = email || "";
+    var first = email ? Auth.profile().firstName : "";
+    $("greeting").hidden = !email;
+    $("greeting").textContent = email ? "Quels véhicules comparons-nous aujourd'hui" + (first ? ", " + first : "") + " ?" : "";
   }
 
   function onAuthChange() {
@@ -929,59 +943,64 @@
     return row;
   }
 
+  var SEGMENT_ICON = {
+    Citadine: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-3.5L6.5 9h8.2l2.3 3.5H20v3.5z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
+    Compacte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16v-4.5L6 8h9l4.5 3.5v4.5z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
+    Berline: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 16v-3l2.5-.5L8 8h7.5l2.5 4.5 2.5.5v3z"/><circle cx="7" cy="16.5" r="1.8"/><circle cx="17" cy="16.5" r="1.8"/></svg>',
+    SUV_Familial: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17V7.5A1.5 1.5 0 0 1 6.5 6H16l3.5 4V17z"/><circle cx="8" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>'
+  };
+
+  function normalizeText(text) {
+    return String(text).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  }
+
+  function segmentLabel(value) {
+    var found = SEGMENTS.filter(function (s) { return s.value === value; })[0];
+    return found ? found.label : value;
+  }
+
   function buildCatalogPicker(side, body) {
     var v = state.vehicles[side];
-    var searchId = "search-" + side, selectId = "select-" + side;
-    var search = el("input", { type: "search", id: searchId, placeholder: "Rechercher un modèle, une marque…", autocomplete: "off" });
-    var select = el("select", { id: selectId, "aria-label": "Modèle de la voiture " + side });
+    var searchId = "search-" + side, listId = "list-" + side, countId = "count-" + side;
+    var search = el("input", { type: "search", id: searchId, placeholder: "Tapez le début du modèle ou la marque…", autocomplete: "off", "aria-controls": listId });
+    var list = el("div", { className: "model-list", id: listId, role: "listbox", "aria-label": "Modèles de la voiture " + side });
+    var count = el("p", { className: "model-count muted", id: countId, "aria-live": "polite" });
     body.appendChild(el("div", { className: "search-select" }, [
-      el("label", { for: searchId, className: "label", text: "Modèle" }), search, select
+      el("label", { for: searchId, className: "label", text: "Modèle" }), search, list, count
     ]));
     search.value = v.query;
+    var entries = [], active = -1;
 
-    function matches(text, id, query) {
-      return !query || text.toLowerCase().indexOf(query) !== -1 || id === v.catalogId;
-    }
-    function fill() {
-      var query = v.query.toLowerCase().trim();
-      select.innerHTML = "";
-      var count = 0;
-      var mine = savedFor(side);
-      if (mine.length) {
-        var personal = el("optgroup", { label: "★ Mes véhicules" });
-        mine.forEach(function (record) {
-          var suffix = record.spec.powertrain === "EV" ? "" : " · " + POWERTRAIN_LABEL[record.spec.powertrain];
-          if (!matches(record.name + suffix, record.id, query)) return;
-          var option = el("option", { value: record.id, text: "★ " + record.name + suffix + " (perso)" });
-          if (record.id === v.catalogId) option.selected = true;
-          personal.appendChild(option);
-          count += 1;
-        });
-        if (personal.children.length) select.appendChild(personal);
+    // Liste filtrée : chaque mot tapé doit apparaître (sans tenir compte des accents ni de la casse).
+    function entriesFor() {
+      var terms = normalizeText(v.query).trim().split(/\s+/).filter(Boolean);
+      function matches(text) {
+        var t = normalizeText(text);
+        return terms.every(function (term) { return t.indexOf(term) !== -1; });
       }
-      SEGMENTS.forEach(function (segment) {
-        var group = el("optgroup", { label: segment.label });
-        DATA.vehicles.forEach(function (record) {
-          if (record.segment !== segment.value || v.powertrains.indexOf(record.powertrain) === -1) return;
-          var suffix = record.powertrain === "EV" ? "" : " · " + POWERTRAIN_LABEL[record.powertrain];
-          if (!matches(record.label + suffix, record.vehicle_id, query)) return;
-          var option = el("option", { value: record.vehicle_id, text: record.label + suffix });
-          if (record.vehicle_id === v.catalogId) option.selected = true;
-          group.appendChild(option);
-          count += 1;
-        });
-        if (group.children.length) select.appendChild(group);
+      var out = [];
+      savedFor(side).forEach(function (record) {
+        var suffix = record.spec.powertrain === "EV" ? "" : " · " + POWERTRAIN_LABEL[record.spec.powertrain];
+        if (matches(record.name + suffix)) out.push({ id: record.id, name: record.name + suffix, personal: true });
       });
-      search.setAttribute("aria-description", count + " modèle(s) affiché(s)");
+      DATA.vehicles.slice().sort(function (a, b) {
+        return a.brand.localeCompare(b.brand, "fr") || a.label.localeCompare(b.label, "fr");
+      }).forEach(function (record) {
+        if (v.powertrains.indexOf(record.powertrain) === -1) return;
+        var suffix = record.powertrain === "EV" ? "" : " · " + POWERTRAIN_LABEL[record.powertrain];
+        if (matches(record.label + suffix + " " + segmentLabel(record.segment))) {
+          out.push({ id: record.vehicle_id, name: record.label + suffix, segment: record.segment });
+        }
+      });
+      return out;
     }
-    fill();
-    search.addEventListener("input", function () { v.query = search.value; fill(); });
-    select.addEventListener("change", function () {
-      var saved = findSaved(select.value);
-      if (!saved && !byId[select.value]) return;
+
+    function choose(value) {
+      var saved = findSaved(value);
+      if (!saved && !byId[value]) return;
       var wasSaved = !!findSaved(v.catalogId);
-      v.catalogId = select.value;
-      v.price = saved ? saved.spec.purchase_price_eur : byId[v.catalogId].purchase_price_eur;
+      v.catalogId = value;
+      v.price = saved ? saved.spec.purchase_price_eur : byId[value].purchase_price_eur;
       v.overrides = {};
       resolveSide(side);
       if (wasSaved !== !!saved) {
@@ -989,8 +1008,68 @@
       } else {
         $("price-" + side)._show();
         refreshVehicleMeta(side);
+        fill();
       }
       scheduleRender();
+    }
+
+    function moveActive(step) {
+      var n = entries.length;
+      active = active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n;
+      Array.prototype.forEach.call(list.querySelectorAll(".model-row"), function (row, i) {
+        row.classList.toggle("is-active", i === active);
+      });
+      var row = list.querySelectorAll(".model-row")[active];
+      if (row) {
+        search.setAttribute("aria-activedescendant", row.id);
+        row.scrollIntoView({ block: "nearest" });
+      }
+    }
+
+    function fill() {
+      list.innerHTML = "";
+      active = -1;
+      search.removeAttribute("aria-activedescendant");
+      entries = entriesFor();
+      entries.forEach(function (entry, index) {
+        var selected = entry.id === v.catalogId;
+        var row = el("div", {
+          className: "model-row" + (selected ? " is-selected" : ""), id: "opt-" + side + "-" + index,
+          role: "option", "aria-selected": String(selected)
+        });
+        row.appendChild(el("span", { className: "model-name", text: entry.name }));
+        var cat = el("span", { className: "model-cat" });
+        if (entry.personal) {
+          cat.appendChild(el("span", { className: "model-star", "aria-hidden": "true", text: "★" }));
+          cat.appendChild(el("span", { text: "Mes véhicules" }));
+        } else {
+          var icon = el("span", { className: "model-icon", "aria-hidden": "true" });
+          icon.innerHTML = SEGMENT_ICON[entry.segment] || "";
+          cat.appendChild(icon);
+          cat.appendChild(el("span", { text: segmentLabel(entry.segment) }));
+        }
+        row.appendChild(cat);
+        row.addEventListener("click", function () { choose(entry.id); });
+        list.appendChild(row);
+      });
+      if (!entries.length) {
+        list.appendChild(el("p", { className: "model-empty muted", text: "Aucun modèle ne correspond. Essayez un autre mot, ou utilisez « + Véhicule personnalisé »." }));
+      }
+      count.textContent = entries.length ? plural(entries.length, "modèle", "modèles") : "";
+      var selectedRow = list.querySelector(".is-selected");
+      if (selectedRow && !v.query) list.scrollTop = selectedRow.offsetTop;
+    }
+
+    fill();
+    search.addEventListener("input", function () { v.query = search.value; fill(); });
+    search.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (entries.length) moveActive(event.key === "ArrowDown" ? 1 : -1);
+      } else if (event.key === "Enter") {
+        var pick = entries[active < 0 ? 0 : active];
+        if (pick) { event.preventDefault(); choose(pick.id); }
+      }
     });
   }
 
@@ -1338,7 +1417,7 @@
       lastChartResult = chartResult;
       $("load-error").hidden = true;
       renderControlsReadout(sc);
-      renderKpis(result, chartResult, sc, evSpec, iceSpec);
+      renderKpis(chartResult, scenario(state.chartYears), evSpec, iceSpec);
       renderTcoChart(chartResult, sc, evSpec, iceSpec);
       renderBreakdown(result, sc, iceSpec);
       renderTable(result, sc, iceSpec);
@@ -1360,17 +1439,12 @@
       " % · bornes rapides " + Math.round(sc.fast_dc_share * 100) + " %  →  environ " + num2.format(price) + " € le kWh";
   }
 
-  function renderKpis(result, chartResult, sc, evSpec, iceSpec) {
+  function renderKpis(result, sc, evSpec, iceSpec) {
     var b = result.breakeven;
     var years = plural(sc.horizon_years, "an", "ans");
     if (!b.reached) {
       $("kpi-breakeven").textContent = "Pas en " + years;
-      var later = chartResult.breakeven;
-      var sub = "Il reste " + eur.format(Math.round(b.gap_at_horizon_eur)) + " d'écart au bout de " + years + " (" + num0.format(sc.annual_km) + " km/an)";
-      if (chartResult !== result && later.reached && later.years > sc.horizon_years) {
-        sub += ". Rentable vers " + durationLabel(later.whole_years, later.months) + " (voir le graphique)";
-      }
-      $("kpi-breakeven-sub").textContent = sub;
+      $("kpi-breakeven-sub").textContent = "Il reste " + eur.format(Math.round(b.gap_at_horizon_eur)) + " d'écart au bout de " + years + " (" + num0.format(sc.annual_km) + " km/an)";
     } else if (b.years === 0) {
       $("kpi-breakeven").textContent = "Dès l'achat";
       $("kpi-breakeven-sub").textContent = "L'électrique coûte moins cher dès le départ";

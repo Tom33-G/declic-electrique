@@ -39,6 +39,16 @@
         <button type="button" class="icon-button" id="auth-close" aria-label="Fermer">×</button>
       </div>
       <p class="muted auth-intro">Pour enregistrer vos véhicules personnalisés et les retrouver plus tard.</p>
+      <div class="grid-2 auth-names" id="auth-names" hidden>
+        <div class="field">
+          <label for="auth-first">Prénom</label>
+          <input type="text" id="auth-first" autocomplete="given-name" maxlength="40">
+        </div>
+        <div class="field">
+          <label for="auth-last">Nom</label>
+          <input type="text" id="auth-last" autocomplete="family-name" maxlength="40">
+        </div>
+      </div>
       <div class="field">
         <label for="auth-email">Email</label>
         <input type="email" id="auth-email" autocomplete="username" required>
@@ -64,6 +74,7 @@
     <!-- ============================================================ VUE 1 : SIMULATEUR -->
     <section id="view-simulateur" class="view" role="tabpanel" aria-labelledby="tab-simulateur">
       <div class="intro">
+        <p class="greeting" id="greeting" hidden></p>
         <h1>Quand l'électrique devient-elle rentable&nbsp;?</h1>
         <p>Comparez une voiture électrique et une voiture essence ou diesel sur plusieurs années&nbsp;: prix d'achat, recharge ou carburant, entretien et batterie. Choisissez un modèle de la liste ou décrivez le vôtre&nbsp;: le simulateur complète ce qui manque.</p>
       </div>
@@ -103,7 +114,7 @@
               <input type="range" id="annual-km" aria-label="Kilomètres par an">
             </div>
             <div class="field">
-              <div class="field-row"><span class="label-wrap"><label for="horizon">Vous gardez la voiture</label><button type="button" class="info" data-tip="Nombre d'années pendant lesquelles vous comptez garder la voiture. Les résultats (économie, coût par mois…) sont calculés sur cette durée.">i</button></span><output id="horizon-out" for="horizon"></output></div>
+              <div class="field-row"><span class="label-wrap"><label for="horizon">Vous gardez la voiture</label><button type="button" class="info" data-tip="Nombre d'années pendant lesquelles vous comptez garder la voiture. Il marque la fin de votre utilisation sur le graphique (zone grisée).">i</button></span><output id="horizon-out" for="horizon"></output></div>
               <input type="range" id="horizon">
             </div>
             <div class="field">
@@ -177,7 +188,7 @@
           <div class="kpis" aria-live="polite">
             <article class="kpi"><h3><span>Rentable au bout de</span><button type="button" class="info" data-tip="L'électrique coûte souvent plus cher à l'achat, puis moins cher à l'usage. C'est le moment où elle a fini par coûter moins cher au total.">i</button></h3><p class="kpi-value" id="kpi-breakeven"></p><p class="kpi-sub" id="kpi-breakeven-sub"></p></article>
             <article class="kpi"><h3><span id="kpi-savings-title">Économie totale</span></h3><p class="kpi-value" id="kpi-savings"></p><p class="kpi-sub" id="kpi-savings-sub"></p></article>
-            <article class="kpi"><h3><span>Coût par mois</span><button type="button" class="info" data-tip="Tout compris (achat, énergie, entretien, batterie), divisé par le nombre de mois où vous gardez la voiture.">i</button></h3><p class="kpi-value kpi-pair" id="kpi-monthly"></p><p class="kpi-sub" id="kpi-monthly-sub"></p></article>
+            <article class="kpi"><h3><span>Coût par mois</span><button type="button" class="info" data-tip="Tout compris (achat, énergie, entretien, batterie), divisé par le nombre de mois de la durée du graphique.">i</button></h3><p class="kpi-value kpi-pair" id="kpi-monthly"></p><p class="kpi-sub" id="kpi-monthly-sub"></p></article>
             <article class="kpi"><h3><span>Batterie</span><button type="button" class="info" data-tip="Estimation de l'usure de la batterie selon les kilomètres, l'âge et les recharges rapides.">i</button></h3><p class="kpi-value" id="kpi-battery"></p><p class="kpi-sub" id="kpi-battery-sub"></p></article>
           </div>
 
@@ -188,7 +199,7 @@
                 <p class="muted" id="tco-caption"></p>
               </figcaption>
               <div class="chart-gauge">
-                <div class="field-row"><label for="chart-years">Durée du graphique</label><output id="chart-years-out" for="chart-years"></output></div>
+                <div class="field-row"><span class="label-wrap"><label for="chart-years">Durée du graphique</label><button type="button" class="info" data-tip="Les chiffres clés au-dessus du graphique et la courbe se calculent sur cette durée, de 10 à 30 ans.">i</button></span><output id="chart-years-out" for="chart-years"></output></div>
                 <input type="range" id="chart-years">
               </div>
             </div>
