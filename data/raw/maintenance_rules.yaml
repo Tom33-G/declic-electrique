@@ -1,0 +1,75 @@
+# Lois d'usure, d'entretien, de batterie et de décote — Déclic Électrique.
+# Toutes les valeurs monétaires sont en euros 2025, hors inflation (appliquée par le moteur).
+
+brands:
+  # brand: { maintenance_multiplier, residual_adjustment, code }
+  Renault:    {maintenance_multiplier: 1.00, residual_adjustment: 0.00, code: REN}
+  Peugeot:    {maintenance_multiplier: 1.00, residual_adjustment: 0.00, code: PEU}
+  Citroën:    {maintenance_multiplier: 1.00, residual_adjustment: -0.03, code: CIT}
+  Dacia:      {maintenance_multiplier: 0.90, residual_adjustment: 0.05, code: DAC}
+  Volkswagen: {maintenance_multiplier: 1.05, residual_adjustment: 0.02, code: VWG}
+  Tesla:      {maintenance_multiplier: 1.10, residual_adjustment: 0.02, code: TES}
+  Hyundai:    {maintenance_multiplier: 0.95, residual_adjustment: 0.00, code: HYU}
+  Kia:        {maintenance_multiplier: 0.95, residual_adjustment: 0.00, code: KIA}
+  Toyota:     {maintenance_multiplier: 0.90, residual_adjustment: 0.06, code: TOY}
+  BMW:        {maintenance_multiplier: 1.35, residual_adjustment: -0.02, code: BMW}
+  Mercedes:   {maintenance_multiplier: 1.35, residual_adjustment: -0.02, code: MER}
+  MG:         {maintenance_multiplier: 0.95, residual_adjustment: -0.05, code: MGM}
+
+# Entretien courant annuel (hors marque, hors gros postes). EV ≈ -40 % vs essence.
+base_maintenance_eur:
+  EV:      {Citadine: 310, Compacte: 370, Berline: 455, SUV_Familial: 430}
+  ESSENCE: {Citadine: 520, Compacte: 620, Berline: 760, SUV_Familial: 720}
+  DIESEL:  {Citadine: 580, Compacte: 695, Berline: 850, SUV_Familial: 805}
+
+# Hausse annuelle de l'entretien courant liée à l'âge : M_base × μ × (1 + slope × t)
+age_slope:
+  EV: 0.02
+  ICE: 0.045
+
+# Multiplicateur de coût des gros postes selon le gabarit
+segment_cost_multipliers:
+  Citadine: 0.85
+  Compacte: 1.00
+  Berline: 1.15
+  SUV_Familial: 1.25
+
+# Gros postes d'usure.
+# periodic : déclenché au premier des deux termes (interval_km ou interval_years).
+# probabilistic : coût espéré = coût × [F(K(t)) - F(K(t-1))], F(K) = 1 - exp(-(K - onset_km)/scale_km).
+events:
+  - {id: ice_tyres_brakes, label: "Pneumatiques + disques/plaquettes", powertrains: [ESSENCE, DIESEL], kind: periodic, cost_eur: 620, interval_km: 45000, interval_years: null}
+  - {id: ice_timing_belt, label: "Distribution + pompe à eau", powertrains: [ESSENCE, DIESEL], kind: periodic, cost_eur: 900, interval_km: 120000, interval_years: 6}
+  - {id: ice_clutch, label: "Embrayage / volant moteur", powertrains: [ESSENCE, DIESEL], kind: periodic, cost_eur: 1300, interval_km: 150000, interval_years: null}
+  - {id: diesel_injectors_egr_dpf, label: "Injecteurs / vanne EGR / FAP", powertrains: [DIESEL], kind: probabilistic, cost_eur: 1100, onset_km: 140000, scale_km: 90000}
+  - {id: petrol_injectors_ignition, label: "Injecteurs / allumage / catalyseur", powertrains: [ESSENCE], kind: probabilistic, cost_eur: 900, onset_km: 140000, scale_km: 160000}
+  - {id: ev_tyres, label: "Pneumatiques (couple + masse)", powertrains: [EV], kind: periodic, cost_eur: 520, interval_km: 40000, interval_years: null}
+  - {id: ev_brakes, label: "Disques/plaquettes (freinage régénératif)", powertrains: [EV], kind: periodic, cost_eur: 380, interval_km: 100000, interval_years: null}
+  - {id: ev_12v_battery, label: "Batterie 12 V", powertrains: [EV], kind: periodic, cost_eur: 180, interval_km: null, interval_years: 6}
+
+battery:
+  alpha_cal: 1.5            # points de SOH perdus, terme calendaire α·t^0.85
+  calendar_exponent: 0.85
+  beta_cyc: 0.02            # points de SOH perdus par cycle complet équivalent
+  dc_stress_factor: 0.65    # surcoût d'usure cyclique à 100 % de recharge rapide DC
+  default_soh_threshold: 70
+  soh_threshold_min: 65
+  soh_threshold_max: 80
+  replacement_cost_per_kwh_eur: 140
+  replacement_fixed_cost_eur: 1500
+
+depreciation:
+  reference_km_per_year: 15000   # kilométrage implicite des taux de valeur résiduelle à 5 ans
+  km_penalty_per_10k: 0.035      # -3,5 % de valeur par tranche de 10 000 km au-dessus de la référence
+  km_factor_min: 0.50
+  km_factor_max: 1.15
+  base_residual_5y:
+    EV: 0.42
+    ESSENCE: 0.50
+    DIESEL: 0.46
+
+# Écart conso réelle / WLTP propre au modèle (le profil de trajet s'applique ensuite)
+real_world_factor:
+  base: {EV: 1.03, ESSENCE: 1.04, DIESEL: 1.04}
+  segment_adjustment: {Citadine: 0.00, Compacte: 0.00, Berline: 0.01, SUV_Familial: 0.03}
+  full_hybrid_adjustment: 0.06

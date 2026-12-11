@@ -1,0 +1,37 @@
+{
+  "reference_period": "France, moyennes 2025 (estimations)",
+  "electricity_eur_per_kwh": {
+    "home_off_peak": 0.17,
+    "home_base": 0.21,
+    "public_ac": 0.35,
+    "fast_dc": 0.55
+  },
+  "fuel_eur_per_liter": {
+    "ESSENCE": 1.78,
+    "DIESEL": 1.72
+  },
+  "inflation": {
+    "energy": 0.025,
+    "maintenance": 0.02
+  },
+  "charging_losses": 0.10,
+  "trip_factors": {
+    "EV": {"URBAIN": 0.90, "MIXTE": 1.12, "AUTOROUTE": 1.32},
+    "ICE": {"URBAIN": 1.18, "MIXTE": 1.08, "AUTOROUTE": 1.02}
+  },
+  "charging_profiles": {
+    "DOMICILE_90": {"label": "Domicile 90%", "home": 0.90, "public_ac": 0.05, "fast_dc": 0.05},
+    "MIXTE_60_40": {"label": "Mixte 60/40", "home": 0.60, "public_ac": 0.20, "fast_dc": 0.20},
+    "RAPIDE_70": {"label": "Borne Rapide 70%", "home": 0.30, "public_ac": 0.00, "fast_dc": 0.70}
+  },
+  "purchase_incentives": {
+    "default_ev_bonus_eur": 3100,
+    "ev_bonus_price_cap_eur": 47000,
+    "note": "Valeur indicative inspirée du dispositif « coup de pouce véhicules électriques » (CEE, 2025) : montant variable selon les revenus et le véhicule. Modifiable dans l'interface. À vérifier sur les sources officielles avant toute décision."
+  },
+  "co2_malus": {
+    "note": "Approximation simplifiée et interpolée de la grille de malus 2025 (seuil 113 g/km). Estimation uniquement.",
+    "co2_g_per_liter": {"ESSENCE": 23.4, "DIESEL": 26.4},
+    "grid_points": [[113, 50], [120, 250], [130, 700], [140, 1700], [150, 3500], [160, 6000], [175, 12000], [193, 70000]]
+  }
+}

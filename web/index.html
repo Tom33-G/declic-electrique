@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Déclic Électrique — Coût total de possession électrique vs thermique</title>
+  <meta name="description" content="Simulateur TCO électrique vs thermique : dégradation batterie (SOH), entretien progressif, point de bascule, mode cash-flow ou coûts lissés.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23047857'/%3E%3Cpath d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#simulateur" aria-label="Déclic Électrique, accueil">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="8"/><path d="M18 4 8 18h7l-2 10 11-15h-7z"/></svg>
+        </span>
+        <span class="brand-text"><strong>Déclic Électrique</strong><small>Électrique ou thermique&nbsp;: le vrai coût, année après année</small></span>
+      </a>
+      <nav class="tabs" role="tablist" aria-label="Vues">
+        <button class="tab" role="tab" id="tab-simulateur" aria-controls="view-simulateur" data-view="simulateur">Simulateur</button>
+        <button class="tab" role="tab" id="tab-observatoire" aria-controls="view-observatoire" data-view="observatoire">Observatoire</button>
+        <button class="tab" role="tab" id="tab-methodologie" aria-controls="view-methodologie" data-view="methodologie">Méthodologie</button>
+      </nav>
+      <div class="account" id="account">
+        <button type="button" class="button" id="login-open">Se connecter</button>
+        <span class="account-user" id="account-user" hidden><span id="account-email"></span><button type="button" class="link-button" id="logout">Se déconnecter</button></span>
+      </div>
+    </div>
+  </header>
+
+  <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+    <form id="auth-form" novalidate>
+      <div class="auth-head">
+        <h2 id="auth-title">Se connecter</h2>
+        <button type="button" class="icon-button" id="auth-close" aria-label="Fermer">×</button>
+      </div>
+      <p class="muted auth-intro">Pour enregistrer vos véhicules personnalisés et les retrouver plus tard.</p>
+      <div class="field">
+        <label for="auth-email">Email</label>
+        <input type="email" id="auth-email" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="auth-password">Mot de passe</label>
+        <input type="password" id="auth-password" autocomplete="current-password" minlength="8" required>
+        <small class="muted" id="auth-hint">8 caractères minimum.</small>
+      </div>
+      <p class="form-error" id="auth-error" role="alert" hidden></p>
+      <button type="submit" class="button button-primary" id="auth-submit">Se connecter</button>
+      <p class="auth-switch"><span id="auth-switch-text">Pas encore de compte ?</span> <button type="button" class="link-button" id="auth-switch">Créer un compte</button></p>
+      <p class="auth-note">Votre compte et vos véhicules sont enregistrés uniquement dans ce navigateur, sur cet appareil. Le mot de passe n'est jamais stocké en clair.</p>
+    </form>
+  </dialog>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <main id="main" class="wrap">
+    <div id="load-error" class="notice notice-error" role="alert" hidden></div>
+
+    <!-- ============================================================ VUE 1 : SIMULATEUR -->
+    <section id="view-simulateur" class="view" role="tabpanel" aria-labelledby="tab-simulateur">
+      <div class="intro">
+        <h1>Quand l'électrique devient-elle rentable&nbsp;?</h1>
+        <p>Comparez une voiture électrique et une voiture essence ou diesel sur plusieurs années&nbsp;: prix d'achat, recharge ou carburant, entretien et batterie. Choisissez un modèle de la liste ou décrivez le vôtre&nbsp;: le simulateur complète ce qui manque.</p>
+      </div>
+
+      <div class="sim-layout">
+        <!-- ------------------------------------------------ panneau de contrôle -->
+        <aside class="controls" aria-label="Paramètres de la simulation">
+          <div class="vehicle-card" data-side="A">
+            <div class="vehicle-head">
+              <span class="series-key series-ev" aria-hidden="true"></span>
+              <h2>Voiture A <span class="muted">· Électrique</span></h2>
+            </div>
+            <div class="segmented small" role="radiogroup" aria-label="Choix de la voiture A">
+              <button type="button" role="radio" data-mode="catalog">Choisir un modèle</button>
+              <button type="button" role="radio" data-mode="custom">+ Véhicule personnalisé</button>
+            </div>
+            <div class="vehicle-body"></div>
+          </div>
+
+          <div class="vehicle-card" data-side="B">
+            <div class="vehicle-head">
+              <span class="series-key series-ice" aria-hidden="true"></span>
+              <h2>Voiture B <span class="muted">· Essence ou diesel</span></h2>
+            </div>
+            <div class="segmented small" role="radiogroup" aria-label="Choix de la voiture B">
+              <button type="button" role="radio" data-mode="catalog">Choisir un modèle</button>
+              <button type="button" role="radio" data-mode="custom">+ Véhicule personnalisé</button>
+            </div>
+            <div class="vehicle-body"></div>
+          </div>
+
+          <div class="panel">
+            <h2>Votre utilisation</h2>
+            <div class="field">
+              <div class="field-row"><span class="label-wrap"><label for="annual-km-num">Kilomètres par an</label></span>
+                <span class="input-unit"><input type="number" id="annual-km-num" inputmode="numeric"><span>km/an</span></span></div>
+              <input type="range" id="annual-km" aria-label="Kilomètres par an">
+            </div>
+            <div class="field">
+              <div class="field-row"><span class="label-wrap"><label for="horizon">Vous gardez la voiture</label><button type="button" class="info" data-tip="Nombre d'années pendant lesquelles vous comptez garder la voiture. Les résultats (économie, coût par mois…) sont calculés sur cette durée.">i</button></span><output id="horizon-out" for="horizon"></output></div>
+              <input type="range" id="horizon">
+            </div>
+            <div class="field">
+              <span class="label-wrap"><span class="label">Type de trajets</span><button type="button" class="info" data-tip="Une électrique consomme plus sur autoroute et moins en ville. Une voiture essence ou diesel, c'est l'inverse.">i</button></span>
+              <div class="segmented" role="radiogroup" aria-label="Type de trajets" id="trip-profile">
+                <button type="button" role="radio" data-value="URBAIN">Ville</button>
+                <button type="button" role="radio" data-value="MIXTE">Mixte</button>
+                <button type="button" role="radio" data-value="AUTOROUTE">Autoroute</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Où rechargez-vous l'électrique&nbsp;?</h2>
+            <div class="field">
+              <div class="field-row"><span class="label-wrap"><label for="home-share">À la maison</label><button type="button" class="info" data-tip="Recharger chez soi est de loin le moins cher.">i</button></span><output id="home-share-out" for="home-share"></output></div>
+              <input type="range" id="home-share" min="0" max="100" step="5">
+            </div>
+            <div class="field">
+              <div class="field-row"><span class="label-wrap"><label for="dc-share">Ailleurs, dont bornes rapides</label><button type="button" class="info" data-tip="Hors de chez vous, part des recharges faites sur des bornes rapides (autoroute, supermarché…). Elles coûtent plus cher et usent un peu plus la batterie.">i</button></span><output id="dc-share-out" for="dc-share"></output></div>
+              <input type="range" id="dc-share" min="0" max="100" step="5">
+            </div>
+            <div class="field">
+              <span class="label-wrap"><span class="label">Abonnement électrique à la maison</span><button type="button" class="info" data-tip="Heures creuses : l'électricité est moins chère la nuit, idéal pour recharger. Base : même prix toute la journée.">i</button></span>
+              <div class="segmented" role="radiogroup" aria-label="Abonnement électrique à la maison" id="home-tariff">
+                <button type="button" role="radio" data-value="OFF_PEAK">Heures creuses</button>
+                <button type="button" role="radio" data-value="BASE">Base</button>
+              </div>
+            </div>
+            <p class="mix-summary" id="mix-summary" aria-live="polite"></p>
+          </div>
+
+          <div class="panel">
+            <h2>Batterie de l'électrique</h2>
+            <div class="field">
+              <div class="field-row"><span class="label-wrap"><label for="battery-cost">Prix d'une batterie neuve</label><button type="button" class="info" data-tip="Ce que coûterait le remplacement de la batterie si elle est trop usée et n'est plus sous garantie.">i</button></span>
+                <span class="input-unit"><input type="number" id="battery-cost" inputmode="numeric"><span>€</span></span></div>
+            </div>
+            <div class="field">
+              <div class="field-row"><span class="label-wrap"><label for="soh-threshold">La remplacer quand elle tombe à</label><button type="button" class="info" data-tip="Une batterie s'use avec le temps, comme celle d'un téléphone. À 70 %, la voiture n'a plus que 70 % de son autonomie d'origine.">i</button></span><output id="soh-out" for="soh-threshold"></output></div>
+              <input type="range" id="soh-threshold" step="1">
+            </div>
+          </div>
+
+          <details class="panel">
+            <summary><h2>Prix de l'énergie</h2></summary>
+            <div class="grid-2" id="energy-fields"></div>
+            <button type="button" class="link-button" id="reset-energy">Remettre les prix par défaut</button>
+          </details>
+        </aside>
+
+        <!-- ------------------------------------------------ résultats -->
+        <div class="results">
+          <div class="mode-bar">
+            <div class="mode-group">
+              <div class="segmented mode-switch" role="radiogroup" aria-label="Façon de compter les dépenses" id="cost-mode">
+                <button type="button" role="radio" data-value="CASH_FLOW"><strong>Dépenses réelles</strong><small>ce que vous payez chaque année</small></button>
+                <button type="button" role="radio" data-value="SMOOTHED"><strong>Coûts répartis</strong><small>grosses dépenses étalées</small></button>
+              </div>
+              <button type="button" class="info" data-tip="Dépenses réelles : une grosse facture (batterie, embrayage…) compte l'année où vous la payez. Coûts répartis : on l'étale sur toutes les années, comme une épargne mise de côté. Le total final est le même.">i</button>
+            </div>
+            <div class="mode-group">
+              <div class="segmented small" role="radiogroup" aria-label="Revente" id="cost-basis">
+                <button type="button" role="radio" data-value="CASH">Sans la revente</button>
+                <button type="button" role="radio" data-value="NET_OF_RESALE">Revente déduite</button>
+              </div>
+              <button type="button" class="info" data-tip="Revente déduite : on retire le prix auquel vous pourriez revendre la voiture à la fin.">i</button>
+            </div>
+          </div>
+
+          <div class="kpis" aria-live="polite">
+            <article class="kpi"><h3><span>Rentable au bout de</span><button type="button" class="info" data-tip="L'électrique coûte souvent plus cher à l'achat, puis moins cher à l'usage. C'est le moment où elle a fini par coûter moins cher au total.">i</button></h3><p class="kpi-value" id="kpi-breakeven"></p><p class="kpi-sub" id="kpi-breakeven-sub"></p></article>
+            <article class="kpi"><h3><span id="kpi-savings-title">Économie totale</span></h3><p class="kpi-value" id="kpi-savings"></p><p class="kpi-sub" id="kpi-savings-sub"></p></article>
+            <article class="kpi"><h3><span>Coût par mois</span><button type="button" class="info" data-tip="Tout compris (achat, énergie, entretien, batterie), divisé par le nombre de mois où vous gardez la voiture.">i</button></h3><p class="kpi-value kpi-pair" id="kpi-monthly"></p><p class="kpi-sub" id="kpi-monthly-sub"></p></article>
+            <article class="kpi"><h3><span>Batterie</span><button type="button" class="info" data-tip="Estimation de l'usure de la batterie selon les kilomètres, l'âge et les recharges rapides.">i</button></h3><p class="kpi-value" id="kpi-battery"></p><p class="kpi-sub" id="kpi-battery-sub"></p></article>
+          </div>
+
+          <figure class="chart-card">
+            <div class="chart-head">
+              <figcaption>
+                <h3 id="tco-title">Total dépensé au fil des années</h3>
+                <p class="muted" id="tco-caption"></p>
+              </figcaption>
+              <div class="chart-gauge">
+                <div class="field-row"><label for="chart-years">Durée du graphique</label><output id="chart-years-out" for="chart-years"></output></div>
+                <input type="range" id="chart-years">
+              </div>
+            </div>
+            <div class="legend" aria-hidden="true">
+              <span><i class="series-key series-ev"></i><span id="legend-ev">Électrique</span></span>
+              <span><i class="series-key series-ice"></i><span id="legend-ice">Essence/diesel</span></span>
+              <span id="legend-hold" hidden><i class="hold-key"></i>Fin de la durée choisie</span>
+            </div>
+            <div class="chart-box tall"><canvas id="chart-tco" role="img"></canvas></div>
+          </figure>
+
+          <figure class="chart-card">
+            <figcaption>
+              <h3 id="breakdown-title">Où part votre argent</h3>
+              <p class="muted">Total par type de dépense, sur la durée où vous gardez la voiture.</p>
+            </figcaption>
+            <div class="legend" id="breakdown-legend" aria-hidden="true"></div>
+            <div class="chart-box short"><canvas id="chart-breakdown" role="img"></canvas></div>
+          </figure>
+
+          <section class="chart-card" aria-labelledby="table-title">
+            <div class="table-head">
+              <div>
+                <h3 id="table-title">Année par année</h3>
+                <p class="muted" id="table-caption"></p>
+              </div>
+              <button type="button" class="button" id="export-csv">Télécharger (CSV)</button>
+            </div>
+            <div class="table-scroll" tabindex="0" role="region" aria-labelledby="table-title">
+              <table class="data-table" id="year-table"></table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ VUE 2 : OBSERVATOIRE -->
+    <section id="view-observatoire" class="view" role="tabpanel" aria-labelledby="tab-observatoire" hidden>
+      <div class="intro">
+        <h1>Observatoire du marché</h1>
+        <p>Tous les modèles électriques de la liste face à <strong>toutes</strong> les voitures essence et diesel de leur catégorie, selon les kilomètres parcourus par an.</p>
+      </div>
+      <div id="tableau-container"></div>
+      <div id="local-preview" hidden>
+        <div class="notice">
+          <strong>Aperçu.</strong> Le tableau de bord interactif Tableau Public sera affiché ici une fois relié (voir <code>docs/TABLEAU_SETUP.md</code>). En attendant, voici la même analyse.
+        </div>
+        <div class="filters">
+          <label>Où se fait la recharge <select id="market-profile"></select></label>
+          <label>Catégorie <select id="market-segment"></select></label>
+        </div>
+        <figure class="chart-card">
+          <figcaption>
+            <h3>En combien d'années chaque électrique devient rentable face aux essence/diesel de sa catégorie</h3>
+            <p class="muted">Chaque case&nbsp;: nombre d'années typique (médiane) avant que l'électrique devienne moins chère que les voitures essence/diesel de la même catégorie, en dépenses réelles sur 15 ans. Plus la case est foncée, plus elle en bat. «&nbsp;—&nbsp;»&nbsp;: elle ne bat pas la majorité d'entre elles.</p>
+          </figcaption>
+          <div class="heat-legend" id="heat-legend" aria-hidden="true"></div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Matrice de rentabilité du marché">
+            <table class="heatmap" id="market-table"></table>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============================================================ VUE 3 : METHODOLOGIE -->
+    <section id="view-methodologie" class="view prose" role="tabpanel" aria-labelledby="tab-methodologie" hidden>
+      <div class="intro">
+        <h1>Méthodologie &amp; architecture data</h1>
+        <p><em>Page technique, pour les curieux et les recruteurs.</em> Les données ne sont pas codées en dur dans l'interface&nbsp;: elles sortent d'un entrepôt analytique construit, validé et testé en Python et SQL.</p>
+      </div>
+
+      <h2>Le pipeline</h2>
+      <ol class="pipeline" aria-label="Étapes du pipeline de données">
+        <li><strong>Sources brutes</strong><span>catalogue CSV (64 modèles), règles d'usure YAML, tarifs JSON</span></li>
+        <li><strong>Pydantic v2</strong><span>bornes physiques, unités, cohérence EV/thermique, doublons</span></li>
+        <li><strong>DuckDB</strong><span>staging → dim_vehicles, benchmarks de repli</span></li>
+        <li><strong>Moteur TCO</strong><span>Python, 36&nbsp;864 projections (fact_tco_projections)</span></li>
+        <li><strong>Marts SQL</strong><span>points de bascule par paire, vue marché</span></li>
+        <li><strong>Restitution</strong><span>CSV Tableau Public · JSON pour ce site (moteur JS miroir)</span></li>
+      </ol>
+      <p>Le moteur JavaScript du simulateur est un miroir ligne à ligne du moteur Python. Un test automatisé exécute le fichier JS et compare 120 scénarios de référence au centime près.</p>
+
+      <h2>1. Achat et décote</h2>
+      <p class="formula">C<sub>achat</sub> = Prix − Aide + Malus &nbsp;&nbsp;·&nbsp;&nbsp; V(t) = C<sub>achat</sub> × r<sub>5</sub><sup>t/5</sup> × f<sub>km</sub></p>
+      <p><var>r<sub>5</sub></var> est le taux de valeur résiduelle à 5 ans du modèle. <var>f<sub>km</sub></var> retire <span data-param="km_penalty"></span> de valeur par tranche de 10&nbsp;000&nbsp;km au-delà de <span data-param="km_reference"></span>&nbsp;km/an (borné entre <span data-param="km_bounds"></span>). Le mode «&nbsp;Net de la revente&nbsp;» soustrait V(t) du coût cumulé.</p>
+
+      <h2>2. Énergie</h2>
+      <p class="formula">Conso<sub>réelle</sub> = WLTP × écart modèle × facteur trajet (× 1,10 de pertes à la recharge pour l'électrique)</p>
+      <p class="formula">P<sub>kWh</sub> = p<sub>dom</sub>·P<sub>dom</sub> + p<sub>AC</sub>·P<sub>AC</sub> + p<sub>DC</sub>·P<sub>DC</sub></p>
+      <div class="table-scroll"><table class="data-table compact" id="method-tariffs"></table></div>
+
+      <h2>3. Entretien thermique progressif</h2>
+      <p class="formula">M(t) = M<sub>base</sub> × μ<sub>marque</sub> × (1 + 0,045·t) + Σ gros postes(K(t), t)</p>
+      <p>Les gros postes périodiques tombent «&nbsp;au premier des deux termes&nbsp;» (kilométrage ou âge). Les pannes de fin de vie (injecteurs, EGR, FAP) sont modélisées par un coût espéré&nbsp;: probabilité cumulée F(K) = 1 − e<sup>−(K − K<sub>0</sub>)/λ</sup> au-delà de 140&nbsp;000&nbsp;km. L'électrique suit la même logique avec un entretien courant ~40&nbsp;% plus bas, des freins qui s'usent moins (freinage régénératif) et des pneus qui s'usent plus.</p>
+      <div class="table-scroll"><table class="data-table compact" id="method-events"></table></div>
+
+      <h2>4. Dégradation de la batterie (SOH)</h2>
+      <p class="formula">SOH(t) = 100 − ( α·t<sup>0,85</sup> + β · K(t) / Autonomie<sub>réelle</sub> · (1 + 0,65·p<sub>DC</sub>) )</p>
+      <p>Avec α = <span data-param="alpha"></span> (vieillissement calendaire) et β = <span data-param="beta"></span> point de SOH par cycle complet équivalent. Quand le SOH passe sous le seuil choisi, la batterie est remplacée&nbsp;: gratuitement si la garantie constructeur court encore (années <em>et</em> kilométrage), sinon au coût de remplacement (≈ <span data-param="battery_cost"></span>). Le SOH repart alors de 100&nbsp;%.</p>
+      <ul>
+        <li><strong>Dépenses réelles</strong> (cash-flow)&nbsp;: la facture tombe l'année du remplacement, d'où le saut sur la courbe.</li>
+        <li><strong>Coûts répartis</strong> (lissés)&nbsp;: batterie et gros postes d'entretien sont étalés à parts égales sur la durée de détention. Le total à l'horizon est identique.</li>
+      </ul>
+
+      <h2>5. Point de bascule</h2>
+      <p>Interpolation linéaire entre l'année t−1 et l'année t où la courbe électrique passe sous la courbe thermique. Si un remplacement de batterie fait repasser l'électrique au-dessus, on retient le <strong>dernier</strong> croisement&nbsp;: la bascule n'est annoncée que si elle tient jusqu'à l'horizon.</p>
+
+      <h2>6. Règle de repli («&nbsp;zéro blocage&nbsp;»)</h2>
+      <ol class="cascade">
+        <li><strong>Modèle exact</strong> du catalogue</li>
+        <li><strong>Moyenne Marque + Motorisation + Segment</strong> si la marque est connue</li>
+        <li><strong>Moyenne Segment + Motorisation</strong> sur tout le marché (le coefficient d'entretien de la marque est conservé s'il est connu)</li>
+        <li><strong>Moyenne Motorisation</strong> du marché, si le segment est vide (ex.&nbsp;: citadine diesel)</li>
+      </ol>
+      <p>La source retenue s'affiche sous chaque véhicule. Toutes les valeurs restent modifiables dans «&nbsp;Paramètres avancés&nbsp;».</p>
+
+      <h2>Limites</h2>
+      <p class="notice">Les prix, consommations et aides sont des <strong>estimations</strong> du marché français 2024–2026, à vérifier avant toute décision d'achat. L'aide à l'achat par défaut (<span data-param="bonus"></span>, prix ≤ <span data-param="bonus_cap"></span>) s'inspire du dispositif «&nbsp;coup de pouce&nbsp;» 2025, dont le montant varie selon les revenus. L'assurance, le financement et la fiscalité d'entreprise ne sont pas modélisés.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Déclic Électrique · Projet portfolio de Tom Gral · Python, Pydantic, DuckDB, Tableau Public, JavaScript · Données estimées, à titre indicatif.</p>
+    </div>
+  </footer>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/tco_calculator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

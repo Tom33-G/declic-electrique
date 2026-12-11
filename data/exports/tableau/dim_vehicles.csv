@@ -1,0 +1,65 @@
+vehicle_id,brand,model,trim,label,segment,powertrain,powertrain_label,purchase_price_eur,eco_bonus_eur,co2_malus_eur,net_purchase_cost_eur,wltp_consumption,real_world_factor,real_consumption_mixte,battery_capacity_kwh,battery_replacement_cost_eur,battery_cost_per_kwh_eur,real_range_mixte_km,battery_warranty_years,battery_warranty_km,annual_base_maintenance_eur,brand_maintenance_multiplier,residual_value_5y_pct
+ICE-BMW-320D,BMW,Série 3,320d Luxury,BMW Série 3 320d Luxury,Berline,DIESEL,Diesel,51500.0,0.0,900.0,52400.0,5.0,1.05,5.67,0.0,0.0,,,0,0,850.0,1.35,0.44
+ICE-MER-C220D,Mercedes,Classe C,C 220 d Avantgarde,Mercedes Classe C C 220 d Avantgarde,Berline,DIESEL,Diesel,54500.0,0.0,900.0,55400.0,5.0,1.05,5.67,0.0,0.0,,,0,0,850.0,1.35,0.44
+ICE-PEU-508-HDI130,Peugeot,508,BlueHDi 130 EAT8 Allure,Peugeot 508 BlueHDi 130 EAT8 Allure,Berline,DIESEL,Diesel,41500.0,0.0,670.0,42170.0,4.9,1.05,5.56,0.0,0.0,,,0,0,850.0,1.0,0.46
+ICE-PEU-308-HDI130,Peugeot,308,BlueHDi 130 EAT8 Allure,Peugeot 308 BlueHDi 130 EAT8 Allure,Compacte,DIESEL,Diesel,34500.0,0.0,310.0,34810.0,4.6,1.04,5.17,0.0,0.0,,,0,0,695.0,1.0,0.46
+ICE-VWG-GOLF-TDI116,Volkswagen,Golf,2.0 TDI 116 Life,Volkswagen Golf 2.0 TDI 116 Life,Compacte,DIESEL,Diesel,34500.0,0.0,220.0,34720.0,4.5,1.04,5.05,0.0,0.0,,,0,0,695.0,1.05,0.48
+ICE-VWG-TIGUAN-TDI150,Volkswagen,Tiguan,2.0 TDI 150 DSG Life,Volkswagen Tiguan 2.0 TDI 150 DSG Life,SUV_Familial,DIESEL,Diesel,46500.0,0.0,2640.0,49140.0,5.5,1.07,6.36,0.0,0.0,,,0,0,805.0,1.05,0.48
+ICE-BMW-320I,BMW,Série 3,320i Luxury,BMW Série 3 320i Luxury,Berline,ESSENCE,Essence,49500.0,0.0,4020.0,53520.0,6.5,1.05,7.37,0.0,0.0,,,0,0,760.0,1.35,0.48
+ICE-MER-C200,Mercedes,Classe C,C 200 Avantgarde,Mercedes Classe C C 200 Avantgarde,Berline,ESSENCE,Essence,52500.0,0.0,4610.0,57110.0,6.6,1.05,7.48,0.0,0.0,,,0,0,760.0,1.35,0.48
+ICE-TOY-CAMRY-HEV230,Toyota,Camry,Hybrid 230 Design,Toyota Camry Hybrid 230 Design,Berline,ESSENCE,Essence,46500.0,0.0,0.0,46500.0,4.8,1.11,5.75,0.0,0.0,,,0,0,760.0,0.9,0.56
+ICE-VWG-PASSAT-TSI150,Volkswagen,Passat,1.5 eTSI 150 DSG Life,Volkswagen Passat 1.5 eTSI 150 DSG Life,Berline,ESSENCE,Essence,45500.0,0.0,1510.0,47010.0,5.9,1.05,6.69,0.0,0.0,,,0,0,760.0,1.05,0.52
+ICE-CIT-C3-PT100,Citroën,C3,PureTech 100 Max,Citroën C3 PureTech 100 Max,Citadine,ESSENCE,Essence,19990.0,0.0,1040.0,21030.0,5.7,1.04,6.4,0.0,0.0,,,0,0,520.0,1.0,0.47
+ICE-DAC-SANDERO-TCE90,Dacia,Sandero,TCe 90 Expression,Dacia Sandero TCe 90 Expression,Citadine,ESSENCE,Essence,16490.0,0.0,540.0,17030.0,5.4,1.04,6.07,0.0,0.0,,,0,0,520.0,0.9,0.55
+ICE-HYU-I20-T100,Hyundai,i20,1.0 T-GDi 100 Intuitive,Hyundai i20 1.0 T-GDi 100 Intuitive,Citadine,ESSENCE,Essence,21500.0,0.0,430.0,21930.0,5.3,1.04,5.95,0.0,0.0,,,0,0,520.0,0.95,0.5
+ICE-KIA-PICANTO-63,Kia,Picanto,1.0 DPi 63 Active,Kia Picanto 1.0 DPi 63 Active,Citadine,ESSENCE,Essence,15490.0,0.0,160.0,15650.0,5.0,1.04,5.62,0.0,0.0,,,0,0,520.0,0.95,0.5
+ICE-MGM-MG3-HEV,MG,MG3,Hybrid+ 194 ch Luxury,MG MG3 Hybrid+ 194 ch Luxury,Citadine,ESSENCE,Essence,21990.0,0.0,0.0,21990.0,4.4,1.1,5.23,0.0,0.0,,,0,0,520.0,0.95,0.45
+ICE-PEU-208-PT100,Peugeot,208,PureTech 100 Allure,Peugeot 208 PureTech 100 Allure,Citadine,ESSENCE,Essence,23500.0,0.0,540.0,24040.0,5.4,1.04,6.07,0.0,0.0,,,0,0,520.0,1.0,0.5
+ICE-REN-CLIO-TCE90,Renault,Clio,TCe 90 Evolution,Renault Clio TCe 90 Evolution,Citadine,ESSENCE,Essence,20500.0,0.0,430.0,20930.0,5.3,1.04,5.95,0.0,0.0,,,0,0,520.0,1.0,0.5
+ICE-TOY-YARIS-HEV116,Toyota,Yaris,Hybrid 116 Design,Toyota Yaris Hybrid 116 Design,Citadine,ESSENCE,Essence,24500.0,0.0,0.0,24500.0,3.9,1.1,4.63,0.0,0.0,,,0,0,520.0,0.9,0.56
+ICE-VWG-POLO-TSI95,Volkswagen,Polo,1.0 TSI 95 Life,Volkswagen Polo 1.0 TSI 95 Life,Citadine,ESSENCE,Essence,22990.0,0.0,430.0,23420.0,5.3,1.04,5.95,0.0,0.0,,,0,0,520.0,1.05,0.52
+ICE-BMW-SERIE1-120,BMW,Série 1,120 Business Design,BMW Série 1 120 Business Design,Compacte,ESSENCE,Essence,39500.0,0.0,800.0,40300.0,5.6,1.04,6.29,0.0,0.0,,,0,0,620.0,1.35,0.48
+ICE-CIT-C4-PT130,Citroën,C4,PureTech 130 Max,Citroën C4 PureTech 130 Max,Compacte,ESSENCE,Essence,28990.0,0.0,1510.0,30500.0,5.9,1.04,6.63,0.0,0.0,,,0,0,620.0,1.0,0.47
+ICE-KIA-CEED-T140,Kia,Ceed,1.5 T-GDi 140 Active,Kia Ceed 1.5 T-GDi 140 Active,Compacte,ESSENCE,Essence,28500.0,0.0,1770.0,30270.0,6.0,1.04,6.74,0.0,0.0,,,0,0,620.0,0.95,0.5
+ICE-MER-A180,Mercedes,Classe A,A 180 Progressive,Mercedes Classe A A 180 Progressive,Compacte,ESSENCE,Essence,37500.0,0.0,1510.0,39010.0,5.9,1.04,6.63,0.0,0.0,,,0,0,620.0,1.35,0.48
+ICE-PEU-308-PT130,Peugeot,308,PureTech 130 Allure,Peugeot 308 PureTech 130 Allure,Compacte,ESSENCE,Essence,32000.0,0.0,1270.0,33270.0,5.8,1.04,6.51,0.0,0.0,,,0,0,620.0,1.0,0.5
+ICE-TOY-COROLLA-HEV140,Toyota,Corolla,Hybrid 140 Design,Toyota Corolla Hybrid 140 Design,Compacte,ESSENCE,Essence,32500.0,0.0,0.0,32500.0,4.4,1.1,5.23,0.0,0.0,,,0,0,620.0,0.9,0.56
+ICE-VWG-GOLF-TSI116,Volkswagen,Golf,1.5 TSI 116 Life,Volkswagen Golf 1.5 TSI 116 Life,Compacte,ESSENCE,Essence,31500.0,0.0,800.0,32300.0,5.6,1.04,6.29,0.0,0.0,,,0,0,620.0,1.05,0.52
+ICE-BMW-X1-18I,BMW,X1,sDrive18i xLine,BMW X1 sDrive18i xLine,SUV_Familial,ESSENCE,Essence,45500.0,0.0,3460.0,48960.0,6.4,1.07,7.4,0.0,0.0,,,0,0,720.0,1.35,0.48
+ICE-DAC-DUSTER-TCE130,Dacia,Duster,TCe 130 Journey,Dacia Duster TCe 130 Journey,SUV_Familial,ESSENCE,Essence,23990.0,0.0,800.0,24790.0,5.6,1.07,6.47,0.0,0.0,,,0,0,720.0,0.9,0.55
+ICE-HYU-TUCSON-HEV215,Hyundai,Tucson,1.6 T-GDi HEV 215 Executive,Hyundai Tucson 1.6 T-GDi HEV 215 Executive,SUV_Familial,ESSENCE,Essence,41990.0,0.0,1510.0,43500.0,5.9,1.13,7.2,0.0,0.0,,,0,0,720.0,0.95,0.5
+ICE-PEU-3008-HYB136,Peugeot,3008,Hybrid 136 e-DCS6 Allure,Peugeot 3008 Hybrid 136 e-DCS6 Allure,SUV_Familial,ESSENCE,Essence,38990.0,0.0,800.0,39790.0,5.6,1.07,6.47,0.0,0.0,,,0,0,720.0,1.0,0.5
+ICE-REN-AUSTRAL-160,Renault,Austral,mild hybrid 160 Techno,Renault Austral mild hybrid 160 Techno,SUV_Familial,ESSENCE,Essence,37500.0,0.0,2610.0,40110.0,6.2,1.07,7.16,0.0,0.0,,,0,0,720.0,1.0,0.5
+ICE-TOY-RAV4-HEV218,Toyota,RAV4,Hybrid 218 Dynamic,Toyota RAV4 Hybrid 218 Dynamic,SUV_Familial,ESSENCE,Essence,43500.0,0.0,1040.0,44540.0,5.7,1.13,6.96,0.0,0.0,,,0,0,720.0,0.9,0.56
+ICE-VWG-TIGUAN-TSI150,Volkswagen,Tiguan,1.5 eTSI 150 DSG Life,Volkswagen Tiguan 1.5 eTSI 150 DSG Life,SUV_Familial,ESSENCE,Essence,42500.0,0.0,3460.0,45960.0,6.4,1.07,7.4,0.0,0.0,,,0,0,720.0,1.05,0.52
+EV-BMW-I4-35,BMW,i4,eDrive35 67 kWh,BMW i4 eDrive35 67 kWh,Berline,EV,Électrique,59950.0,0.0,0.0,59950.0,16.5,1.04,21.14,67.0,10880.0,162.4,349.0,8,160000,455.0,1.35,0.4
+EV-HYU-IONIQ6-77,Hyundai,Ioniq 6,"77,4 kWh 229 ch Executive","Hyundai Ioniq 6 77,4 kWh 229 ch Executive",Berline,EV,Électrique,50000.0,0.0,0.0,50000.0,14.3,1.04,18.32,77.4,12340.0,159.4,465.0,8,160000,455.0,0.95,0.42
+EV-MER-CLA-85,Mercedes,CLA,250+ EQ 85 kWh,Mercedes CLA 250+ EQ 85 kWh,Berline,EV,Électrique,55900.0,0.0,0.0,55900.0,13.0,1.04,16.66,85.0,13400.0,157.6,561.0,8,160000,455.0,1.35,0.4
+EV-PEU-E408-58,Peugeot,e-408,58 kWh 210 ch Allure,Peugeot e-408 58 kWh 210 ch Allure,Berline,EV,Électrique,45990.0,3100.0,0.0,42890.0,16.0,1.04,20.5,58.2,9650.0,165.8,312.0,8,160000,455.0,1.0,0.42
+EV-TES-M3-LR,Tesla,Model 3,Grande Autonomie 75 kWh,Tesla Model 3 Grande Autonomie 75 kWh,Berline,EV,Électrique,46990.0,0.0,0.0,46990.0,13.8,1.04,17.68,75.0,12000.0,160.0,467.0,8,192000,455.0,1.1,0.44
+EV-TES-M3-RWD,Tesla,Model 3,"Propulsion 57,5 kWh","Tesla Model 3 Propulsion 57,5 kWh",Berline,EV,Électrique,39990.0,0.0,0.0,39990.0,13.2,1.04,16.91,57.5,9550.0,166.1,374.0,8,160000,455.0,1.1,0.44
+EV-VWG-ID7-77,Volkswagen,ID.7,Pro 77 kWh 286 ch,Volkswagen ID.7 Pro 77 kWh 286 ch,Berline,EV,Électrique,56000.0,0.0,0.0,56000.0,14.7,1.04,18.83,77.0,12280.0,159.5,450.0,8,160000,455.0,1.05,0.44
+EV-CIT-EC3-44,Citroën,ë-C3,44 kWh 113 ch Max,Citroën ë-C3 44 kWh 113 ch Max,Citadine,EV,Électrique,23300.0,3100.0,0.0,20200.0,17.0,1.03,21.57,44.0,7660.0,174.1,224.0,8,160000,310.0,1.0,0.39
+EV-DAC-SPRING-27,Dacia,Spring,"26,8 kWh 65 ch Expression","Dacia Spring 26,8 kWh 65 ch Expression",Citadine,EV,Électrique,16900.0,0.0,0.0,16900.0,13.9,1.03,17.64,26.8,5250.0,195.9,167.0,8,120000,310.0,0.9,0.47
+EV-HYU-INSTER-42,Hyundai,Inster,42 kWh 97 ch Intuitive,Hyundai Inster 42 kWh 97 ch Intuitive,Citadine,EV,Électrique,25000.0,0.0,0.0,25000.0,14.3,1.03,18.15,42.0,7380.0,175.7,255.0,8,160000,310.0,0.95,0.42
+EV-PEU-E208-51,Peugeot,e-208,51 kWh 156 ch Allure,Peugeot e-208 51 kWh 156 ch Allure,Citadine,EV,Électrique,33500.0,3100.0,0.0,30400.0,15.1,1.03,19.16,48.1,8230.0,171.1,276.0,8,160000,310.0,1.0,0.42
+EV-REN-R5-40,Renault,R5 E-Tech,40 kWh 120 ch Evolution,Renault R5 E-Tech 40 kWh 120 ch Evolution,Citadine,EV,Électrique,27990.0,3100.0,0.0,24890.0,14.2,1.03,18.02,40.0,7100.0,177.5,244.0,8,160000,310.0,1.0,0.42
+EV-REN-R5-52,Renault,R5 E-Tech,52 kWh 150 ch Techno,Renault R5 E-Tech 52 kWh 150 ch Techno,Citadine,EV,Électrique,32990.0,3100.0,0.0,29890.0,14.9,1.03,18.91,52.0,8780.0,168.8,303.0,8,160000,310.0,1.0,0.42
+EV-CIT-EC4-50,Citroën,ë-C4,50 kWh 136 ch Plus,Citroën ë-C4 50 kWh 136 ch Plus,Compacte,EV,Électrique,34990.0,3100.0,0.0,31890.0,15.8,1.03,20.05,46.3,7980.0,172.4,254.0,8,160000,370.0,1.0,0.39
+EV-HYU-KONA-65,Hyundai,Kona Electric,65 kWh 218 ch Executive,Hyundai Kona Electric 65 kWh 218 ch Executive,Compacte,EV,Électrique,42500.0,3100.0,0.0,39400.0,14.7,1.03,18.65,64.8,10570.0,163.1,382.0,8,160000,370.0,0.95,0.42
+EV-KIA-EV3-58,Kia,EV3,58 kWh 204 ch Active,Kia EV3 58 kWh 204 ch Active,Compacte,EV,Électrique,35990.0,0.0,0.0,35990.0,14.9,1.03,18.91,58.3,9660.0,165.7,339.0,7,150000,370.0,0.95,0.42
+EV-MER-EQA-70,Mercedes,EQA,"250+ 70,5 kWh","Mercedes EQA 250+ 70,5 kWh",Compacte,EV,Électrique,52000.0,0.0,0.0,52000.0,15.7,1.03,19.92,70.5,11370.0,161.3,389.0,8,160000,370.0,1.35,0.4
+EV-MGM-MG4-64,MG,MG4,64 kWh 204 ch Luxury,MG MG4 64 kWh 204 ch Luxury,Compacte,EV,Électrique,32990.0,0.0,0.0,32990.0,16.0,1.03,20.3,61.7,10140.0,164.3,334.0,8,160000,370.0,0.95,0.37
+EV-PEU-E308-54,Peugeot,e-308,54 kWh 156 ch Allure,Peugeot e-308 54 kWh 156 ch Allure,Compacte,EV,Électrique,40500.0,3100.0,0.0,37400.0,15.6,1.03,19.8,51.0,8640.0,169.4,283.0,8,160000,370.0,1.0,0.42
+EV-REN-MEGANE-60,Renault,Megane E-Tech,60 kWh 220 ch Techno,Renault Megane E-Tech 60 kWh 220 ch Techno,Compacte,EV,Électrique,39990.0,3100.0,0.0,36890.0,15.5,1.03,19.67,60.0,9900.0,165.0,336.0,8,160000,370.0,1.0,0.42
+EV-REN-R4-52,Renault,R4 E-Tech,52 kWh 150 ch Techno,Renault R4 E-Tech 52 kWh 150 ch Techno,Compacte,EV,Électrique,33490.0,3100.0,0.0,30390.0,15.3,1.03,19.42,52.0,8780.0,168.8,295.0,8,160000,370.0,1.0,0.42
+EV-VWG-ID3-58,Volkswagen,ID.3,Pro 58 kWh 204 ch,Volkswagen ID.3 Pro 58 kWh 204 ch,Compacte,EV,Électrique,39990.0,3100.0,0.0,36890.0,15.6,1.03,19.8,58.0,9620.0,165.9,322.0,8,160000,370.0,1.05,0.44
+EV-BMW-IX1-65,BMW,iX1,"eDrive20 64,8 kWh","BMW iX1 eDrive20 64,8 kWh",SUV_Familial,EV,Électrique,49900.0,0.0,0.0,49900.0,15.9,1.06,20.76,64.8,10570.0,163.1,343.0,8,160000,430.0,1.35,0.4
+EV-HYU-IONIQ5-84,Hyundai,Ioniq 5,84 kWh 229 ch Executive,Hyundai Ioniq 5 84 kWh 229 ch Executive,SUV_Familial,EV,Électrique,49900.0,0.0,0.0,49900.0,17.0,1.06,22.2,84.0,13260.0,157.9,416.0,8,160000,430.0,0.95,0.42
+EV-KIA-NIRO-65,Kia,Niro EV,"64,8 kWh 204 ch Active","Kia Niro EV 64,8 kWh 204 ch Active",SUV_Familial,EV,Électrique,41990.0,0.0,0.0,41990.0,16.2,1.06,21.16,64.8,10570.0,163.1,337.0,7,150000,430.0,0.95,0.42
+EV-MER-EQB-70,Mercedes,EQB,"250+ 70,5 kWh","Mercedes EQB 250+ 70,5 kWh",SUV_Familial,EV,Électrique,56500.0,0.0,0.0,56500.0,17.2,1.06,22.46,70.5,11370.0,161.3,345.0,8,160000,430.0,1.35,0.4
+EV-PEU-E3008-73,Peugeot,e-3008,73 kWh 210 ch Allure,Peugeot e-3008 73 kWh 210 ch Allure,SUV_Familial,EV,Électrique,44990.0,3100.0,0.0,41890.0,17.0,1.06,22.2,73.0,11720.0,160.5,362.0,8,160000,430.0,1.0,0.42
+EV-REN-SCENIC-87,Renault,Scenic E-Tech,87 kWh 220 ch Techno,Renault Scenic E-Tech 87 kWh 220 ch Techno,SUV_Familial,EV,Électrique,47990.0,0.0,0.0,47990.0,16.5,1.06,21.55,87.0,13680.0,157.2,444.0,8,160000,430.0,1.0,0.42
+EV-TES-MY-RWD,Tesla,Model Y,Propulsion 60 kWh,Tesla Model Y Propulsion 60 kWh,SUV_Familial,EV,Électrique,44990.0,0.0,0.0,44990.0,14.9,1.06,19.46,60.0,9900.0,165.0,339.0,8,160000,430.0,1.1,0.44
+EV-TOY-BZ4X-64,Toyota,bZ4X,64 kWh 224 ch Design,Toyota bZ4X 64 kWh 224 ch Design,SUV_Familial,EV,Électrique,44990.0,0.0,0.0,44990.0,15.9,1.06,20.76,64.0,10460.0,163.4,339.0,10,1000000,430.0,0.9,0.48
+EV-VWG-ID4-77,Volkswagen,ID.4,Pro 77 kWh 286 ch,Volkswagen ID.4 Pro 77 kWh 286 ch,SUV_Familial,EV,Électrique,46990.0,3100.0,0.0,43890.0,16.6,1.06,21.68,77.0,12280.0,159.5,391.0,8,160000,430.0,1.05,0.44
