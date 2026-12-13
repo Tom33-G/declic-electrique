@@ -182,7 +182,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
 .segmented button[aria-checked="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(15 23 42 / 0.12); }
 .segmented.small button { font-size: 0.8rem; padding: 6px 8px; }
 
-.search-select { display: flex; flex-direction: column; gap: 6px; }
+.search-select { display: flex; flex-direction: column; gap: 6px; position: relative; }
 .badge {
   display: inline-flex; align-items: flex-start; gap: 6px; font-size: 0.78rem; line-height: 1.35;
   padding: 6px 9px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-strong);
@@ -377,7 +377,13 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
 
 /* ---- liste de modèles (filtrée, triée par marque), accueil personnalisé, inscription ---- */
 .model-list {
-  position: relative;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin-top: 4px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
   max-height: 300px;
   overflow-y: auto;
   border: 1px solid var(--border);
