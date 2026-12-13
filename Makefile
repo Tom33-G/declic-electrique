@@ -4,13 +4,16 @@ VENV   := .venv
 PY     := $(VENV)/bin/python
 PORT   ?= 8000
 
-.PHONY: setup catalog build test lint serve clean all
+.PHONY: setup fetch catalog build test lint serve clean all
 
 setup:            ## Crée l'environnement virtuel et installe les dépendances
 	uv venv --python $(PYTHON_VERSION) $(VENV)
 	uv pip install --python $(PY) -e ".[dev]"
 
-catalog:          ## Régénère data/raw/vehicles_catalog.csv à partir de la liste curée
+fetch:            ## Télécharge les données ouvertes (ADEME, Open EV Data) dans data/raw/external/
+	$(PY) -m src.data_pipeline.fetch_open_data
+
+catalog:          ## Régénère data/raw/vehicles_catalog.csv (64 véhicules de référence + données ouvertes)
 	$(PY) -m src.data_pipeline.build_raw_catalog
 
 build:            ## Sources -> DuckDB -> exports Tableau (CSV) + web (JSON)

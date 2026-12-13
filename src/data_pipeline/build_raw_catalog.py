@@ -36,6 +36,7 @@ class Curated(NamedTuple):
     full_hybrid: bool = False
 
 
+REFERENCE_YEAR = 2025  # prices and specs of the reference list: French market 2024-2026
 EV, ESS, DSL = "EV", "ESSENCE", "DIESEL"
 CIT, COM, BER, SUV = "Citadine", "Compacte", "Berline", "SUV_Familial"
 
@@ -175,6 +176,7 @@ def derive_record(item: Curated, rules: MaintenanceRules, tariffs: EnergyTariffs
         brand_maintenance_multiplier=brand.maintenance_multiplier,
         residual_value_5y_pct=round(residual, 3),
         source=SOURCE,
+        model_year=REFERENCE_YEAR,
     )
 
 
@@ -194,11 +196,18 @@ def write_catalog(records: list[VehicleRecord]) -> None:
 
 
 def main() -> None:
-    records = build_catalog()
+    from src.data_pipeline.import_open_data import build_extended, calibration_report
+
+    reference = build_catalog()
+    imported, calibration = build_extended(load_rules(), load_tariffs(), reference)
+    records = reference + imported
     write_catalog(records)
     load_catalog(rules=load_rules())  # round-trip validation of the written file
     n_ev = sum(r.is_ev for r in records)
     print(f"vehicles_catalog.csv: {len(records)} véhicules ({n_ev} EV, {len(records) - n_ev} thermiques)")
+    for dataset in ("declic", "ademe", "open_ev_data"):
+        print(f"  {dataset:<13} {sum(r.dataset == dataset for r in records)}")
+    print(calibration_report(calibration))
 
 
 if __name__ == "__main__":

@@ -100,7 +100,7 @@ def resolve_vehicle(
         record = next((r for r in catalog if r.vehicle_id == request.catalog_vehicle_id), None)
         if record is not None:
             spec = VehicleSpec.model_validate(
-                record.model_dump(exclude={"model", "trim", "source"})
+                record.model_dump(exclude={"model", "trim", "source", "dataset", "model_year"})
                 | {"purchase_price_eur": request.purchase_price_eur}
             )
             return ResolvedVehicle(

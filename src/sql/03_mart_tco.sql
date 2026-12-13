@@ -1,8 +1,10 @@
 -- 03 · MARTS — analytics on top of fact_tco_projections (computed by src/models/tco_engine.py).
 
 -- Durable break-even for every EV × ICE pair of the same segment.
--- Same rule as tco_engine.breakeven(): last downward crossing, linear interpolation,
--- reached only when the EV is still cheaper at the horizon.
+-- Same rule as tco_engine.breakeven(): last downward crossing of the cumulative spending curves,
+-- linear interpolation, reached only when the EV is still cheaper at the horizon. With the resale
+-- deducted, the resale value only comes off at the horizon: if it alone makes the EV cheaper,
+-- break-even is the horizon itself.
 CREATE OR REPLACE TABLE mart_breakeven_summary AS
 WITH ev AS (
     SELECT * FROM fact_tco_projections WHERE powertrain = 'EV'
@@ -18,6 +20,7 @@ pair_years AS (
         ev.vehicle_id  AS ev_vehicle_id,
         ice.vehicle_id AS ice_vehicle_id,
         ev.segment, ev.annual_km, ev.charging_profile, ev.cost_mode, b.cost_basis, ev.year,
+        ev.cumulative_tco_eur - ice.cumulative_tco_eur AS cash_diff,
         CASE WHEN b.cost_basis = 'CASH'
              THEN ev.cumulative_tco_eur - ice.cumulative_tco_eur
              ELSE ev.net_tco_eur - ice.net_tco_eur END AS diff
@@ -32,9 +35,9 @@ pair_years AS (
 ),
 lagged AS (
     SELECT *,
-           LAG(diff) OVER (
+           LAG(cash_diff) OVER (
                PARTITION BY ev_vehicle_id, ice_vehicle_id, annual_km, charging_profile, cost_mode, cost_basis
-               ORDER BY year) AS prev_diff
+               ORDER BY year) AS prev_cash_diff
     FROM pair_years
 ),
 summary AS (
@@ -42,9 +45,10 @@ summary AS (
         ev_vehicle_id, ice_vehicle_id, segment, annual_km, charging_profile, cost_mode, cost_basis,
         MAX(year)                                                         AS horizon_years,
         arg_max(diff, year)                                               AS gap_at_horizon_eur,
-        MAX(year) FILTER (WHERE prev_diff > 0 AND diff <= 0)              AS crossing_year,
-        arg_max(prev_diff, year) FILTER (WHERE prev_diff > 0 AND diff <= 0) AS diff_before,
-        arg_max(diff, year) FILTER (WHERE prev_diff > 0 AND diff <= 0)    AS diff_after
+        arg_max(cash_diff, year)                                          AS cash_gap_at_horizon_eur,
+        MAX(year) FILTER (WHERE prev_cash_diff > 0 AND cash_diff <= 0)    AS crossing_year,
+        arg_max(prev_cash_diff, year) FILTER (WHERE prev_cash_diff > 0 AND cash_diff <= 0) AS diff_before,
+        arg_max(cash_diff, year) FILTER (WHERE prev_cash_diff > 0 AND cash_diff <= 0)      AS diff_after
     FROM lagged
     GROUP BY ALL
 ),
@@ -52,6 +56,7 @@ resolved AS (
     SELECT *,
         gap_at_horizon_eur <= 0 AS breakeven_reached,
         CASE WHEN gap_at_horizon_eur > 0 THEN NULL
+             WHEN cash_gap_at_horizon_eur > 0 THEN horizon_years::DOUBLE
              WHEN crossing_year IS NULL THEN 0.0
              ELSE crossing_year - 1 + diff_before / (diff_before - diff_after) END AS breakeven_years
     FROM summary

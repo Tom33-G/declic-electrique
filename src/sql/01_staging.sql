@@ -23,7 +23,9 @@ SELECT
     CAST(annual_base_maintenance_eur AS DOUBLE)    AS annual_base_maintenance_eur,
     CAST(brand_maintenance_multiplier AS DOUBLE)   AS brand_maintenance_multiplier,
     CAST(residual_value_5y_pct AS DOUBLE)          AS residual_value_5y_pct,
-    source
+    source,
+    TRIM(dataset)                                  AS dataset,
+    CAST(model_year AS INTEGER)                    AS model_year
 FROM raw_vehicles;
 
 CREATE OR REPLACE TABLE staging_brand_rules AS

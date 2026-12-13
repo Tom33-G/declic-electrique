@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 
 from src.schemas import (
+    BatteryRule,
     Breakeven,
     Comparison,
     CostBasis,
@@ -129,6 +130,9 @@ def simulate_vehicle(vehicle: VehicleSpec, scenario: Scenario, params: Simulatio
     last_replacement = 0
     replacement_year: int | None = None
     replacement_covered: bool | None = None
+    replacement_trigger: str | None = None
+    use_wear = scenario.battery_rule != BatteryRule.AGE
+    use_age = scenario.battery_rule != BatteryRule.WEAR
 
     for year in range(1, horizon + 1):
         km_now = annual_km * year
@@ -147,13 +151,17 @@ def simulate_vehicle(vehicle: VehicleSpec, scenario: Scenario, params: Simulatio
         if vehicle.is_ev:
             km_since = km_now - annual_km * last_replacement
             soh_value = 100 - soh_loss(year - last_replacement, km_since, range_km, scenario.fast_dc_share, params)
-            if soh_value < scenario.soh_threshold:
-                covered = year <= vehicle.battery_warranty_years and km_now <= vehicle.battery_warranty_km
+            worn = use_wear and soh_value < scenario.soh_threshold
+            aged = use_age and year - last_replacement >= scenario.battery_max_age_years
+            if worn or aged:
+                # the warranty only pays for a worn pack; a planned (periodic) swap is always at the owner's expense
+                covered = worn and year <= vehicle.battery_warranty_years and km_now <= vehicle.battery_warranty_km
                 battery_event = "warranty" if covered else "paid"
                 battery_cost = 0.0 if covered else vehicle.battery_replacement_cost_eur
                 last_replacement = year
                 if replacement_year is None:
                     replacement_year, replacement_covered = year, covered
+                    replacement_trigger = "wear" if worn else "age"
         battery.append(battery_cost)
         soh.append(soh_value)
         battery_events.append(battery_event)
@@ -211,6 +219,7 @@ def simulate_vehicle(vehicle: VehicleSpec, scenario: Scenario, params: Simulatio
         rows=rows,
         battery_replacement_year=replacement_year,
         battery_replacement_covered=replacement_covered,
+        battery_replacement_trigger=replacement_trigger,
     )
 
 
@@ -230,14 +239,19 @@ def tco_series(projection: VehicleProjection, basis: CostBasis) -> list[float]:
     return [row.cumulative_tco_eur for row in projection.rows]
 
 
-def breakeven(ev_series: list[float], ice_series: list[float], annual_km: int) -> Breakeven:
+def breakeven(
+    ev_series: list[float], ice_series: list[float], annual_km: int, gap_at_horizon: float | None = None
+) -> Breakeven:
     """Durable break-even: last crossing of the EV curve below the ICE curve, by linear interpolation.
 
-    Reached only if the EV is still cheaper (or equal) at the horizon.
+    The series are cumulative spending curves. Reached only if the EV is still cheaper (or equal) at the horizon.
+    `gap_at_horizon` (EV - ICE) replaces the final gap when the resale value is deducted at the very end: if the
+    spending curves have not crossed but the resale makes the EV cheaper, break-even is placed at the horizon,
+    i.e. at the moment of the resale.
     """
     diff = [e - i for e, i in zip(ev_series, ice_series, strict=True)]
     horizon = len(diff) - 1
-    gap = diff[horizon]
+    gap = diff[horizon] if gap_at_horizon is None else gap_at_horizon
     if gap > 0:
         return Breakeven(reached=False, years=None, whole_years=None, months=None, km=None, gap_at_horizon_eur=gap)
 
@@ -245,7 +259,9 @@ def breakeven(ev_series: list[float], ice_series: list[float], annual_km: int) -
     for year in range(1, horizon + 1):
         if diff[year - 1] > 0 and diff[year] <= 0:
             crossing = year
-    if crossing is None:
+    if diff[horizon] > 0:
+        years = float(horizon)  # cheaper only once the resale value is cashed in
+    elif crossing is None:
         years = 0.0
     else:
         before, after = diff[crossing - 1], diff[crossing]
@@ -267,15 +283,18 @@ def compare(ev: VehicleSpec, ice: VehicleSpec, scenario: Scenario, params: Simul
         raise ValueError("compare() expects an EV as vehicle A and a thermal vehicle as vehicle B")
     ev_projection = simulate_vehicle(ev, scenario, params)
     ice_projection = simulate_vehicle(ice, scenario, params)
-    ev_series = tco_series(ev_projection, scenario.cost_basis)
-    ice_series = tco_series(ice_projection, scenario.cost_basis)
+    # Spending curves are always cumulative cash; the resale value only comes off at the very end.
+    ev_cash = tco_series(ev_projection, CostBasis.CASH)
+    ice_cash = tco_series(ice_projection, CostBasis.CASH)
+    ev_total = tco_series(ev_projection, scenario.cost_basis)[-1]
+    ice_total = tco_series(ice_projection, scenario.cost_basis)[-1]
     months = 12 * scenario.horizon_years
     return Comparison(
         scenario=scenario,
         ev=ev_projection,
         ice=ice_projection,
-        breakeven=breakeven(ev_series, ice_series, scenario.annual_km),
-        savings_at_horizon_eur=ice_series[-1] - ev_series[-1],
-        monthly_cost_ev_eur=ev_series[-1] / months,
-        monthly_cost_ice_eur=ice_series[-1] / months,
+        breakeven=breakeven(ev_cash, ice_cash, scenario.annual_km, ev_total - ice_total),
+        savings_at_horizon_eur=ice_total - ev_total,
+        monthly_cost_ev_eur=ev_total / months,
+        monthly_cost_ice_eur=ice_total / months,
     )

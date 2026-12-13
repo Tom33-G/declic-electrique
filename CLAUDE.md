@@ -25,7 +25,8 @@ puis la spécification d'origine.
 8. Comptes email + mot de passe **locaux au navigateur** (localStorage, PBKDF2-SHA256
    210 000 itérations) : pas de serveur, cohérent avec l'hébergement statique gratuit.
    Véhicules personnalisés enregistrés par compte, section « ★ Mes véhicules ».
-9. Graphique 10–30 ans via une jauge, indépendante de la durée de détention (1–15 ans).
+9. Graphique 10–30 ans via une jauge : courbes, chiffres clés, barres et tableau suivent la jauge.
+   Le curseur « Vous gardez la voiture » (durée de détention 1–15 ans) a été retiré (déc. 2026).
 10. Interface en vocabulaire simple + bulles (i) ; la page Méthodologie reste technique.
 
 ## Choix de modélisation (compléments à la spec)
@@ -37,6 +38,13 @@ puis la spécification d'origine.
   Pannes probabilistes (injecteurs/EGR/FAP) : coût espéré, loi exponentielle au-delà
   d'un seuil kilométrique.
 - Après un remplacement batterie, le SOH repart de 100 %.
+- Règle de remplacement batterie au choix (`battery_rule`) : usure (SOH < seuil), tous les N ans
+  (`battery_max_age_years`, 3–20, défaut 10) ou le premier des deux. Un changement planifié
+  (déclenché par l'âge) n'est jamais couvert par la garantie.
+- « Revente déduite » : les courbes restent les dépenses cumulées ; la valeur de revente n'est
+  retirée qu'à la fin, affichée comme un point rond isolé sous la fin de la courbe. La bascule se calcule sur les dépenses cumulées ;
+  si seule la revente rend l'EV moins cher, la bascule est placée à l'horizon (« À la revente »).
+  Même règle en Python, JS et SQL (`mart_breakeven_summary`).
 - Mode « Coûts lissés » : les gros postes d'entretien et la batterie sont étalés
   linéairement sur l'horizon choisi ; le total à l'horizon est identique au cash-flow.
 - Point de bascule : **dernier** croisement EV sous ICE, valable seulement si l'EV reste
@@ -44,10 +52,30 @@ puis la spécification d'origine.
 - Repli : Modèle exact → Marque + Motorisation + Segment → Segment + Motorisation →
   Motorisation seule (marché) — le 4e niveau garantit zéro blocage (ex. Diesel Citadine).
 
+- Catalogue étendu (lot 3) : 64 modèles de référence (`dataset = declic`) + versions issues de
+  données ouvertes (ADEME Car Labelling ≈ 2022, Open EV Data), prix et consommations calibrés sur les
+  modèles communs ; prix EV estimés par régression → badge « prix estimé : vérifiez-le ».
+  La grille Tableau ne couvre que `dataset = declic`. Base EEA à ajouter quand le service répond.
+- Saisie d'un modèle connu en mode personnalisé : suggestions sous le nom ; choisir (ou taper le nom exact)
+  remplit la fiche et place le curseur sur le prix.
+
+- Au chargement, aucun modèle n'est choisi : prix et détails vides. Graphiques et tableau restent affichés :
+  une voiture choisie = sa courbe et ses coûts ; bascule et économie (« — ») attendent la deuxième. Le champ « Modèle » affiche le modèle choisi (avec son année) ; le vider retire le modèle.
+- Colonne `model_year` : 2025 pour les 64 modèles de référence (marché 2024–2026), 2022 pour ADEME
+  (édition du fichier), année de la version pour Open EV Data.
+- Valeur de revente à 5 ans : pas de plafond (≥ 0 %) ; au-delà de 100 % la voiture prend de la valeur au même rythme.
+- Détails : « Entretien courant (€/an) » inclut le coefficient de marque (un seul champ). Pas de champ
+  « correction conduite réelle » : la consommation affichée est le chiffre officiel (ou calculé / moyenne) ;
+  un chiffre saisi par l'utilisateur est pris tel quel (`real_world_factor` = 1).
+- Véhicule personnalisé : marque filtrée en tapant, bouton « Tout vider » ; véhicule enregistré modifiable
+  (« Modifier ce véhicule » rouvre la fiche, l'enregistrement remplace l'original). En véhicule personnalisé,
+  les bulles (i) indiquent la moyenne marque + catégorie utilisée (ou le repli toutes marques).
+
 ## Commandes
 
 ```
 make setup   # venv Python 3.13 (uv) + dépendances
+make fetch   # données ouvertes -> data/raw/external
 make build   # data/raw -> DuckDB -> exports Tableau + JSON web
 make test    # pytest (dont parité Python/JS à 0,01 €)
 make serve   # http://localhost:8000

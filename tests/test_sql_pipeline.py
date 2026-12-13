@@ -24,7 +24,8 @@ def test_tables_and_grid_size(con, catalog, params):
         "mart_market_overview",
     } <= tables
     n_profiles = len(params.tariffs.charging_profiles)
-    expected = len(catalog) * len(KM_GRID) * n_profiles * 2 * 16  # 2 cost modes, years 0..15
+    reference = sum(r.dataset == "declic" for r in catalog.values())  # Tableau grid: reference vehicles only
+    expected = reference * len(KM_GRID) * n_profiles * 2 * 16  # 2 cost modes, years 0..15
     assert con.execute("SELECT COUNT(*) FROM fact_tco_projections").fetchone()[0] == expected
 
 
@@ -70,18 +71,17 @@ def test_sql_breakeven_matches_python_engine(con):
                breakeven_reached, breakeven_years, gap_at_horizon_eur
         FROM mart_breakeven_summary USING SAMPLE 150 ROWS (reservoir, 42)""").fetchall()
     for ev_id, ice_id, km, profile, mode, basis, reached, years, gap in pairs:
-        column = "cumulative_tco_eur" if basis == "CASH" else "net_tco_eur"
-        series = {}
+        cash, net = {}, {}
         for vid in (ev_id, ice_id):
-            series[vid] = [
-                r[0]
-                for r in con.execute(
-                    f"SELECT {column} FROM fact_tco_projections WHERE vehicle_id = ? AND annual_km = ? "
-                    "AND charging_profile = ? AND cost_mode = ? ORDER BY year",
-                    [vid, km, profile, mode],
-                ).fetchall()
-            ]
-        expected = breakeven(series[ev_id], series[ice_id], km)
+            rows = con.execute(
+                "SELECT cumulative_tco_eur, net_tco_eur FROM fact_tco_projections WHERE vehicle_id = ? "
+                "AND annual_km = ? AND charging_profile = ? AND cost_mode = ? ORDER BY year",
+                [vid, km, profile, mode],
+            ).fetchall()
+            cash[vid] = [r[0] for r in rows]
+            net[vid] = [r[1] for r in rows]
+        final = cash if basis == "CASH" else net
+        expected = breakeven(cash[ev_id], cash[ice_id], km, final[ev_id][-1] - final[ice_id][-1])
         assert reached == expected.reached
         assert gap == pytest.approx(expected.gap_at_horizon_eur, abs=0.01)
         if reached:

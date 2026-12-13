@@ -32,6 +32,8 @@ CATALOG_COLUMNS = [
     "brand_maintenance_multiplier",
     "residual_value_5y_pct",
     "source",
+    "dataset",
+    "model_year",
 ]
 
 

@@ -114,10 +114,6 @@
               <input type="range" id="annual-km" aria-label="Kilomètres par an">
             </div>
             <div class="field">
-              <div class="field-row"><span class="label-wrap"><label for="horizon">Vous gardez la voiture</label><button type="button" class="info" data-tip="Nombre d'années pendant lesquelles vous comptez garder la voiture. Il marque la fin de votre utilisation sur le graphique (zone grisée).">i</button></span><output id="horizon-out" for="horizon"></output></div>
-              <input type="range" id="horizon">
-            </div>
-            <div class="field">
               <span class="label-wrap"><span class="label">Type de trajets</span><button type="button" class="info" data-tip="Une électrique consomme plus sur autoroute et moins en ville. Une voiture essence ou diesel, c'est l'inverse.">i</button></span>
               <div class="segmented" role="radiogroup" aria-label="Type de trajets" id="trip-profile">
                 <button type="button" role="radio" data-value="URBAIN">Ville</button>
@@ -154,8 +150,20 @@
                 <span class="input-unit"><input type="number" id="battery-cost" inputmode="numeric"><span>€</span></span></div>
             </div>
             <div class="field">
+              <span class="label-wrap"><span class="label">Quand la changer&nbsp;?</span><button type="button" class="info" data-tip="Quand elle est usée : dès qu'elle passe sous le niveau choisi. Tous les X ans : à date fixe, même si elle va bien. Le premier des deux : dès que l'une des deux conditions arrive.">i</button></span>
+              <div class="segmented small" role="radiogroup" aria-label="Quand changer la batterie" id="battery-rule">
+                <button type="button" role="radio" data-value="WEAR">Quand elle est usée</button>
+                <button type="button" role="radio" data-value="AGE">Tous les X ans</button>
+                <button type="button" role="radio" data-value="WEAR_OR_AGE">Le premier des deux</button>
+              </div>
+            </div>
+            <div class="field" id="soh-field">
               <div class="field-row"><span class="label-wrap"><label for="soh-threshold">La remplacer quand elle tombe à</label><button type="button" class="info" data-tip="Une batterie s'use avec le temps, comme celle d'un téléphone. À 70 %, la voiture n'a plus que 70 % de son autonomie d'origine.">i</button></span><output id="soh-out" for="soh-threshold"></output></div>
               <input type="range" id="soh-threshold" step="1">
+            </div>
+            <div class="field" id="battery-age-field">
+              <div class="field-row"><span class="label-wrap"><label for="battery-age">La changer tous les</label><button type="button" class="info" data-tip="Changement prévu à date fixe. Il est toujours à vos frais : la garantie ne paie que si la batterie est trop usée.">i</button></span><output id="battery-age-out" for="battery-age"></output></div>
+              <input type="range" id="battery-age" step="1">
             </div>
           </div>
 
@@ -168,6 +176,10 @@
 
         <!-- ------------------------------------------------ résultats -->
         <div class="results">
+          <div class="empty-state" id="empty-state" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16v-4.5L6 8h9l4.5 3.5v4.5z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>
+            <p id="empty-state-text"></p>
+          </div>
           <div class="mode-bar">
             <div class="mode-group">
               <div class="segmented mode-switch" role="radiogroup" aria-label="Façon de compter les dépenses" id="cost-mode">
@@ -206,7 +218,7 @@
             <div class="legend" aria-hidden="true">
               <span><i class="series-key series-ev"></i><span id="legend-ev">Électrique</span></span>
               <span><i class="series-key series-ice"></i><span id="legend-ice">Essence/diesel</span></span>
-              <span id="legend-hold" hidden><i class="hold-key"></i>Fin de la durée choisie</span>
+              <span id="legend-resale" hidden><i class="resale-key"></i>Total si vous la revendez</span>
             </div>
             <div class="chart-box tall"><canvas id="chart-tco" role="img"></canvas></div>
           </figure>
@@ -214,7 +226,7 @@
           <figure class="chart-card">
             <figcaption>
               <h3 id="breakdown-title">Où part votre argent</h3>
-              <p class="muted">Total par type de dépense, sur la durée où vous gardez la voiture.</p>
+              <p class="muted">Total par type de dépense, sur la durée du graphique.</p>
             </figcaption>
             <div class="legend" id="breakdown-legend" aria-hidden="true"></div>
             <div class="chart-box short"><canvas id="chart-breakdown" role="img"></canvas></div>
@@ -282,6 +294,14 @@
       </ol>
       <p>Le moteur JavaScript du simulateur est un miroir ligne à ligne du moteur Python. Un test automatisé exécute le fichier JS et compare 120 scénarios de référence au centime près.</p>
 
+      <h2>Sources du catalogue</h2>
+      <p>Le simulateur propose <span data-param="n_vehicles"></span> versions. <strong>64 véhicules de référence</strong> (prix moyens constatés en France 2024-2026, à vérifier) servent aussi à l'Observatoire. Les autres viennent de données ouvertes, recalées sur ces références&nbsp;; leurs prix sont des <strong>estimations</strong>, signalées sous chaque voiture&nbsp;:</p>
+      <ul>
+        <li><strong>Essence et diesel</strong>&nbsp;: <a href="https://data.ademe.fr/datasets/ademe-car-labelling" rel="noopener" target="_blank">ADEME, Car Labelling</a> (Licence Ouverte Etalab, consulté le 13/12/2026). Données d'environ 2022&nbsp;; prix catalogue recalés sur nos prix de référence.</li>
+        <li><strong>Électriques</strong>&nbsp;: <a href="https://github.com/open-ev-data/open-ev-data-dataset" rel="noopener" target="_blank">Open EV Data v1.24.0</a> (batterie, autonomie, puissance), licence <a href="assets/data/LICENSE-open-ev-data.txt" target="_blank">CDLA-Permissive-2.0</a>. Prix estimé d'après la batterie et la puissance&nbsp;; aide à l'achat d'après la <a href="https://data.ademe.fr/datasets/6ujjizmnmtic-l96du242zy7" rel="noopener" target="_blank">liste ADEME des électriques éligibles au bonus</a> (Licence Ouverte Etalab).</li>
+        <li>La base européenne des immatriculations (EEA, CC BY 4.0), qui donnerait la popularité de chaque modèle, sera ajoutée dès qu'elle sera de nouveau accessible.</li>
+      </ul>
+
       <h2>1. Achat et décote</h2>
       <p class="formula">C<sub>achat</sub> = Prix − Aide + Malus &nbsp;&nbsp;·&nbsp;&nbsp; V(t) = C<sub>achat</sub> × r<sub>5</sub><sup>t/5</sup> × f<sub>km</sub></p>
       <p><var>r<sub>5</sub></var> est le taux de valeur résiduelle à 5 ans du modèle. <var>f<sub>km</sub></var> retire <span data-param="km_penalty"></span> de valeur par tranche de 10&nbsp;000&nbsp;km au-delà de <span data-param="km_reference"></span>&nbsp;km/an (borné entre <span data-param="km_bounds"></span>). Le mode «&nbsp;Net de la revente&nbsp;» soustrait V(t) du coût cumulé.</p>
@@ -294,18 +314,27 @@
       <h2>3. Entretien thermique progressif</h2>
       <p class="formula">M(t) = M<sub>base</sub> × μ<sub>marque</sub> × (1 + 0,045·t) + Σ gros postes(K(t), t)</p>
       <p>Les gros postes périodiques tombent «&nbsp;au premier des deux termes&nbsp;» (kilométrage ou âge). Les pannes de fin de vie (injecteurs, EGR, FAP) sont modélisées par un coût espéré&nbsp;: probabilité cumulée F(K) = 1 − e<sup>−(K − K<sub>0</sub>)/λ</sup> au-delà de 140&nbsp;000&nbsp;km. L'électrique suit la même logique avec un entretien courant ~40&nbsp;% plus bas, des freins qui s'usent moins (freinage régénératif) et des pneus qui s'usent plus.</p>
+      <p><strong>D'où viennent les montants d'entretien&nbsp;?</strong> Aucune étude publique ne donne l'entretien courant par motorisation, catégorie et marque à la fois&nbsp;: nos valeurs sont des estimations recoupées avec ces repères vérifiés.</p>
+      <ul>
+        <li>Électrique ≈ 29&nbsp;€/mois contre ≈ 50&nbsp;€/mois pour une thermique&nbsp;: étude Roole, rapportée par <a href="https://motorsactu.com/budget-auto-electrique-occasion-331-euros-par-mois-roole/" rel="noopener" target="_blank">MotorsActu</a> (novembre 2026).</li>
+        <li>Coûts constatés en garage par modèle (citadines essence 437–542&nbsp;€/an, compactes et SUV diesel 538–614&nbsp;€/an, courroie et embrayage compris)&nbsp;: <a href="https://www.idgarages.com/fr-fr/a-propos/idgarages-dans-la-presse/barometre-top-vehicules-2025" rel="noopener" target="_blank">baromètre idGarages 2025</a> (158&nbsp;000 devis).</li>
+        <li>Fourchettes annuelles par motorisation (essence 500–1&nbsp;200&nbsp;€, diesel 600–1&nbsp;500&nbsp;€, électrique 300–800&nbsp;€)&nbsp;: <a href="https://services.totalenergies.fr/cout-annuel-de-lentretien-dune-voiture-en-2026" rel="noopener" target="_blank">TotalEnergies</a> (2026).</li>
+        <li>Électrique 25 à 50&nbsp;% moins chère à entretenir selon les marques&nbsp;: <a href="https://www.caradisiac.com/voitures-electriques-vraiment-moins-cheres-a-entretenir-215294.htm" rel="noopener" target="_blank">Caradisiac</a> (2025)&nbsp;; révisions électriques 39 à 58&nbsp;% moins chères chez la plupart des marques&nbsp;: <a href="https://www.adac.de/rund-ums-fahrzeug/auto-kaufen-verkaufen/autokosten/inspektionskosten-e-auto-verbrenner/" rel="noopener" target="_blank">ADAC</a> (2026).</li>
+        <li>Écarts entre marques (Dacia et Toyota moins chères, BMW et Mercedes nettement plus chères)&nbsp;: <a href="https://www.test-achats.be/mobilite/autos/dossier/satisfaction-frais-entretien-voiture" rel="noopener" target="_blank">Test-Achats</a> (2019, Belgique).</li>
+        <li>Entretien électrique stable dans le temps, thermique en hausse avec l'âge&nbsp;: <a href="https://theshiftproject.org/app/uploads/2026/06/Projet-Auto-et-Mobilites-Note-thematique-TCO-et-VO.pdf" rel="noopener" target="_blank">The Shift Project</a> (2026).</li>
+      </ul>
       <div class="table-scroll"><table class="data-table compact" id="method-events"></table></div>
 
       <h2>4. Dégradation de la batterie (SOH)</h2>
       <p class="formula">SOH(t) = 100 − ( α·t<sup>0,85</sup> + β · K(t) / Autonomie<sub>réelle</sub> · (1 + 0,65·p<sub>DC</sub>) )</p>
-      <p>Avec α = <span data-param="alpha"></span> (vieillissement calendaire) et β = <span data-param="beta"></span> point de SOH par cycle complet équivalent. Quand le SOH passe sous le seuil choisi, la batterie est remplacée&nbsp;: gratuitement si la garantie constructeur court encore (années <em>et</em> kilométrage), sinon au coût de remplacement (≈ <span data-param="battery_cost"></span>). Le SOH repart alors de 100&nbsp;%.</p>
+      <p>Avec α = <span data-param="alpha"></span> (vieillissement calendaire) et β = <span data-param="beta"></span> point de SOH par cycle complet équivalent. Quand le SOH passe sous le seuil choisi, la batterie est remplacée&nbsp;: gratuitement si la garantie constructeur court encore (années <em>et</em> kilométrage), sinon au coût de remplacement (≈ <span data-param="battery_cost"></span>). Le SOH repart alors de 100&nbsp;%. Vous pouvez aussi choisir un changement à date fixe (tous les N ans, de 3 à 20) ou «&nbsp;le premier des deux&nbsp;»&nbsp;: un changement planifié reste toujours à la charge du propriétaire, la garantie ne couvrant qu'une batterie usée.</p>
       <ul>
         <li><strong>Dépenses réelles</strong> (cash-flow)&nbsp;: la facture tombe l'année du remplacement, d'où le saut sur la courbe.</li>
-        <li><strong>Coûts répartis</strong> (lissés)&nbsp;: batterie et gros postes d'entretien sont étalés à parts égales sur la durée de détention. Le total à l'horizon est identique.</li>
+        <li><strong>Coûts répartis</strong> (lissés)&nbsp;: batterie et gros postes d'entretien sont étalés à parts égales sur la durée du graphique. Le total à l'horizon est identique.</li>
       </ul>
 
       <h2>5. Point de bascule</h2>
-      <p>Interpolation linéaire entre l'année t−1 et l'année t où la courbe électrique passe sous la courbe thermique. Si un remplacement de batterie fait repasser l'électrique au-dessus, on retient le <strong>dernier</strong> croisement&nbsp;: la bascule n'est annoncée que si elle tient jusqu'à l'horizon.</p>
+      <p>Interpolation linéaire entre l'année t−1 et l'année t où la courbe électrique passe sous la courbe thermique. Si un remplacement de batterie fait repasser l'électrique au-dessus, on retient le <strong>dernier</strong> croisement&nbsp;: la bascule n'est annoncée que si elle tient jusqu'à l'horizon. Avec «&nbsp;Revente déduite&nbsp;», les courbes restent celles des dépenses réelles et la valeur de revente n'apparaît que comme un point rond, sous la fin de la courbe&nbsp;: si c'est elle seule qui rend l'électrique moins chère, la bascule est placée au moment de la revente.</p>
 
       <h2>6. Règle de repli («&nbsp;zéro blocage&nbsp;»)</h2>
       <ol class="cascade">

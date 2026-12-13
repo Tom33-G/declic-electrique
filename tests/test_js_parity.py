@@ -45,6 +45,8 @@ def reference_scenarios() -> list[dict]:
                 "fast_dc_share": dc,
                 "home_tariff": ["OFF_PEAK", "BASE"][index % 2],
                 "soh_threshold": [65, 70, 75, 80][index % 4],
+                "battery_rule": ["WEAR", "AGE", "WEAR_OR_AGE"][(index // 2) % 3],
+                "battery_max_age_years": [5, 8, 10, 12][(index // 3) % 4],
                 "cost_mode": mode,
                 "cost_basis": basis,
             }
@@ -124,14 +126,19 @@ def test_js_fallback_matches_python(js, web_assets, request_fields):
 
 
 def _as_records(specs, catalog):
-    """Rebuild VehicleRecord objects from the web catalog (adds model/trim/source)."""
+    """Rebuild VehicleRecord objects from the web catalog (adds model/trim/source/model_year)."""
     from src.schemas import VehicleRecord
 
     extra = {v["vehicle_id"]: v for v in catalog["vehicles"]}
     return [
         VehicleRecord.model_validate(
             spec.model_dump()
-            | {"model": extra[spec.vehicle_id]["model"], "trim": extra[spec.vehicle_id]["trim"], "source": "web export"}
+            | {
+                "model": extra[spec.vehicle_id]["model"],
+                "trim": extra[spec.vehicle_id]["trim"],
+                "source": "web export",
+                "model_year": extra[spec.vehicle_id]["model_year"],
+            }
         )
         for spec in specs
     ]

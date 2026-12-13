@@ -44,6 +44,16 @@ def test_rejects_absurd_ev_consumption(catalog):
         VehicleRecord.model_validate(row)
 
 
+def test_resale_value_has_no_upper_cap(catalog):
+    """Some cars resell above their purchase price: only a negative share is refused."""
+    assert (
+        VehicleRecord.model_validate(_valid_ev_row(catalog) | {"residual_value_5y_pct": 1.15}).residual_value_5y_pct
+        == 1.15
+    )
+    with pytest.raises(ValidationError):
+        VehicleRecord.model_validate(_valid_ev_row(catalog) | {"residual_value_5y_pct": -0.1})
+
+
 def test_rejects_thermal_vehicle_with_battery(catalog):
     row = catalog["ICE-REN-CLIO-TCE90"].model_dump(mode="json") | {
         "battery_capacity_kwh": 40,
@@ -73,6 +83,9 @@ def test_rejects_implausible_battery_cost(catalog):
         {"horizon_years": 0},
         {"horizon_years": 31},
         {"soh_threshold": 60},
+        {"battery_max_age_years": 2},
+        {"battery_max_age_years": 21},
+        {"battery_rule": "SOMETIMES"},
         {"home_share": 0.5, "public_ac_share": 0.1, "fast_dc_share": 0.1},
     ],
 )

@@ -7,20 +7,59 @@ brands:
   Peugeot:    {maintenance_multiplier: 1.00, residual_adjustment: 0.00, code: PEU}
   Citroën:    {maintenance_multiplier: 1.00, residual_adjustment: -0.03, code: CIT}
   Dacia:      {maintenance_multiplier: 0.90, residual_adjustment: 0.05, code: DAC}
-  Volkswagen: {maintenance_multiplier: 1.05, residual_adjustment: 0.02, code: VWG}
-  Tesla:      {maintenance_multiplier: 1.10, residual_adjustment: 0.02, code: TES}
+  Volkswagen: {maintenance_multiplier: 1.12, residual_adjustment: 0.02, code: VWG}
+  Tesla:      {maintenance_multiplier: 0.95, residual_adjustment: 0.02, code: TES}
   Hyundai:    {maintenance_multiplier: 0.95, residual_adjustment: 0.00, code: HYU}
-  Kia:        {maintenance_multiplier: 0.95, residual_adjustment: 0.00, code: KIA}
+  Kia:        {maintenance_multiplier: 1.00, residual_adjustment: 0.00, code: KIA}
   Toyota:     {maintenance_multiplier: 0.90, residual_adjustment: 0.06, code: TOY}
-  BMW:        {maintenance_multiplier: 1.35, residual_adjustment: -0.02, code: BMW}
-  Mercedes:   {maintenance_multiplier: 1.35, residual_adjustment: -0.02, code: MER}
+  BMW:        {maintenance_multiplier: 1.50, residual_adjustment: -0.02, code: BMW}
+  Mercedes:   {maintenance_multiplier: 1.50, residual_adjustment: -0.02, code: MER}
   MG:         {maintenance_multiplier: 0.95, residual_adjustment: -0.05, code: MGM}
+  # Marques du catalogue étendu (ADEME, Open EV Data) : estimation par classe de marque, sans source
+  # directe (généraliste ≈ 1,00 ; premium ≈ 1,30-1,50, borné à 1,60) — Test-Achats 2019 pour Audi, Volvo.
+  Audi:       {maintenance_multiplier: 1.45, residual_adjustment: -0.02, code: AUD}
+  Mini:       {maintenance_multiplier: 1.25, residual_adjustment: 0.00, code: MIN}
+  Ford:       {maintenance_multiplier: 1.00, residual_adjustment: -0.03, code: FOR}
+  Skoda:      {maintenance_multiplier: 1.00, residual_adjustment: 0.01, code: SKO}
+  Seat:       {maintenance_multiplier: 1.00, residual_adjustment: -0.02, code: SEA}
+  Cupra:      {maintenance_multiplier: 1.05, residual_adjustment: -0.02, code: CUP}
+  Porsche:    {maintenance_multiplier: 1.60, residual_adjustment: 0.05, code: POR}
+  Alfa Romeo: {maintenance_multiplier: 1.15, residual_adjustment: -0.05, code: ALF}
+  Fiat:       {maintenance_multiplier: 0.95, residual_adjustment: -0.03, code: FIA}
+  Nissan:     {maintenance_multiplier: 1.00, residual_adjustment: -0.03, code: NIS}
+  DS:         {maintenance_multiplier: 1.10, residual_adjustment: -0.05, code: DSA}
+  Opel:       {maintenance_multiplier: 1.00, residual_adjustment: -0.03, code: OPE}
+  Jeep:       {maintenance_multiplier: 1.10, residual_adjustment: -0.03, code: JEE}
+  Suzuki:     {maintenance_multiplier: 0.90, residual_adjustment: 0.02, code: SUZ}
+  Honda:      {maintenance_multiplier: 0.95, residual_adjustment: 0.03, code: HON}
+  Mazda:      {maintenance_multiplier: 0.95, residual_adjustment: 0.02, code: MAZ}
+  Mitsubishi: {maintenance_multiplier: 1.00, residual_adjustment: -0.03, code: MIT}
+  Subaru:     {maintenance_multiplier: 1.00, residual_adjustment: 0.00, code: SUB}
+  Volvo:      {maintenance_multiplier: 1.30, residual_adjustment: 0.00, code: VOL}
+  Lexus:      {maintenance_multiplier: 1.10, residual_adjustment: 0.04, code: LEX}
+  Alpine:     {maintenance_multiplier: 1.30, residual_adjustment: 0.02, code: ALP}
+  Land Rover: {maintenance_multiplier: 1.60, residual_adjustment: -0.03, code: LRO}
+  Jaguar:     {maintenance_multiplier: 1.50, residual_adjustment: -0.05, code: JAG}
+  Polestar:   {maintenance_multiplier: 1.20, residual_adjustment: -0.03, code: POL}
+  Genesis:    {maintenance_multiplier: 1.20, residual_adjustment: -0.05, code: GEN}
+  Lotus:      {maintenance_multiplier: 1.60, residual_adjustment: -0.03, code: LOT}
+  Smart:      {maintenance_multiplier: 1.10, residual_adjustment: -0.04, code: SMA}
+  BYD:        {maintenance_multiplier: 0.95, residual_adjustment: -0.05, code: BYD}
+  Leapmotor:  {maintenance_multiplier: 0.95, residual_adjustment: -0.06, code: LEA}
+  Xpeng:      {maintenance_multiplier: 1.00, residual_adjustment: -0.06, code: XPE}
+  Zeekr:      {maintenance_multiplier: 1.10, residual_adjustment: -0.05, code: ZEE}
+  Lynk & Co:  {maintenance_multiplier: 1.00, residual_adjustment: -0.04, code: LYN}
 
-# Entretien courant annuel (hors marque, hors gros postes). EV ≈ -40 % vs essence.
+# Entretien courant annuel (hors marque, hors gros postes). Recalibré en décembre 2026 sur :
+#   - baromètre idGarages 2025 (citadines essence 437-542 €/an, compactes/SUV diesel 538-614 €/an,
+#     courroie et embrayage compris : le courant seul est donc un peu en dessous) ;
+#   - Roole 2026 (électrique ≈ 29 €/mois vs thermique ≈ 50 €/mois) ; ADAC 2026, Caradisiac 2025 (EV -25 à -50 %).
+# Diesel ≈ +10 % vs essence ; électrique ≈ -35 % vs essence.
+# Multiplicateurs de marque : Test-Achats 2019 (médianes par marque), ADAC 2026, Caradisiac 2025 (Tesla).
 base_maintenance_eur:
-  EV:      {Citadine: 310, Compacte: 370, Berline: 455, SUV_Familial: 430}
-  ESSENCE: {Citadine: 520, Compacte: 620, Berline: 760, SUV_Familial: 720}
-  DIESEL:  {Citadine: 580, Compacte: 695, Berline: 850, SUV_Familial: 805}
+  EV:      {Citadine: 310, Compacte: 350, Berline: 415, SUV_Familial: 390}
+  ESSENCE: {Citadine: 480, Compacte: 540, Berline: 640, SUV_Familial: 600}
+  DIESEL:  {Citadine: 530, Compacte: 595, Berline: 700, SUV_Familial: 660}
 
 # Hausse annuelle de l'entretien courant liée à l'âge : M_base × μ × (1 + slope × t)
 age_slope:

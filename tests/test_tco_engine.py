@@ -42,6 +42,21 @@ def test_breakeven_is_durable_after_a_battery_jump():
     assert result.years == pytest.approx(2.8)
 
 
+def test_breakeven_at_resale_when_only_the_resale_makes_the_ev_cheaper():
+    # spending curves never cross, but the resale value at the end flips the total
+    result = breakeven([100, 110, 120], [50, 60, 70], annual_km=10_000, gap_at_horizon=-5)
+    assert result.reached
+    assert result.years == 2.0 and result.whole_years == 2 and result.months == 0
+    assert result.km == 20_000
+    assert result.gap_at_horizon_eur == -5
+
+
+def test_breakeven_lost_when_the_resale_favours_the_thermal_car():
+    result = breakeven([100, 60, 40], [50, 60, 70], annual_km=10_000, gap_at_horizon=10)
+    assert not result.reached
+    assert result.gap_at_horizon_eur == 10
+
+
 def test_breakeven_months_rollover():
     result = breakeven([100, 0], [0, 100], annual_km=1)  # diff [100, -100] -> 0.5 year
     assert (result.whole_years, result.months) == (0, 6)
@@ -135,6 +150,32 @@ def test_battery_paid_out_of_warranty(catalog, params):
     assert projection.rows[year + 1].soh_pct > 90
 
 
+def test_periodic_battery_swap_is_paid_even_under_warranty(catalog, params):
+    ev = catalog["EV-TOY-BZ4X-64"]  # 10 years / 1,000,000 km warranty
+    scenario = make_scenario(annual_km=8_000, horizon_years=15, battery_rule="AGE", battery_max_age_years=5)
+    projection = simulate_vehicle(ev, scenario, params)
+    swaps = [row.year for row in projection.rows if row.battery_event != "none"]
+    assert swaps == [5, 10, 15]
+    assert projection.battery_replacement_trigger == "age"
+    assert projection.battery_replacement_covered is False
+    assert all(projection.rows[y].battery_eur == ev.battery_replacement_cost_eur for y in swaps)
+
+
+def test_battery_wear_or_age_whichever_comes_first(catalog, params):
+    ev = catalog["EV-TOY-BZ4X-64"].model_copy(update={"battery_warranty_years": 8, "battery_warranty_km": 160_000})
+    wear_only = simulate_vehicle(ev, _heavy_use(), params)
+    worn_year = wear_only.battery_replacement_year
+    assert wear_only.battery_replacement_trigger == "wear"
+    late = simulate_vehicle(
+        ev, _heavy_use().model_copy(update={"battery_rule": "WEAR_OR_AGE", "battery_max_age_years": 20}), params
+    )
+    assert late.battery_replacement_year == worn_year and late.battery_replacement_trigger == "wear"
+    early = simulate_vehicle(
+        ev, _heavy_use().model_copy(update={"battery_rule": "WEAR_OR_AGE", "battery_max_age_years": 3}), params
+    )
+    assert early.battery_replacement_year == 3 and early.battery_replacement_trigger == "age"
+
+
 # --------------------------------------------------------------------------- cash-flow vs smoothed
 
 
@@ -165,6 +206,23 @@ def test_net_of_resale_basis(catalog, params):
     assert last.net_tco_eur == pytest.approx(last.cumulative_tco_eur - last.residual_value_eur)
     values = [row.residual_value_eur for row in result.ev.rows]
     assert all(v2 < v1 for v1, v2 in zip(values, values[1:], strict=False))
+
+
+def test_resale_only_comes_off_at_the_end(catalog, params):
+    ev, ice = catalog["EV-REN-R5-52"], catalog["ICE-REN-CLIO-TCE90"]
+    cash = compare(ev, ice, make_scenario(horizon_years=12), params)
+    net = compare(ev, ice, make_scenario(horizon_years=12, cost_basis="NET_OF_RESALE"), params)
+    # the crossing of the spending curves does not move when the resale is deducted ...
+    if (
+        cash.breakeven.reached
+        and net.breakeven.reached
+        and cash.ev.rows[-1].cumulative_tco_eur <= cash.ice.rows[-1].cumulative_tco_eur
+    ):
+        assert net.breakeven.years == pytest.approx(cash.breakeven.years)
+    # ... only the final totals do
+    last_ev, last_ice = net.ev.rows[-1], net.ice.rows[-1]
+    assert net.savings_at_horizon_eur == pytest.approx(last_ice.net_tco_eur - last_ev.net_tco_eur)
+    assert net.monthly_cost_ev_eur == pytest.approx(last_ev.net_tco_eur / 144)
 
 
 def test_compare_requires_ev_then_thermal(catalog, params):
@@ -218,7 +276,7 @@ def test_fallback_level2_known_brand_unknown_model(catalog, benchmarks, params):
 
 def test_fallback_level3_unknown_brand_uses_segment_average(catalog, benchmarks, params):
     resolved = _resolve(
-        {"powertrain": "EV", "segment": "SUV_Familial", "brand": "Skoda", "purchase_price_eur": 45000},
+        {"powertrain": "EV", "segment": "SUV_Familial", "brand": "Lada", "purchase_price_eur": 45000},
         catalog,
         benchmarks,
         params,

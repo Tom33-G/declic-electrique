@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import json
 import math
+import shutil
 from pathlib import Path
 
 import duckdb
 
-from src.config import TABLEAU_DIR, WAREHOUSE_PATH, WEB_DATA_DIR
+from src.config import RAW_DIR, TABLEAU_DIR, WAREHOUSE_PATH, WEB_DATA_DIR
 from src.data_pipeline.loaders import load_params
 from src.etl.build_warehouse import KM_GRID
 from src.schemas import BOUNDS
@@ -66,6 +67,9 @@ WEB_VEHICLE_COLUMNS = [
     "annual_base_maintenance_eur",
     "brand_maintenance_multiplier",
     "residual_value_5y_pct",
+    "dataset",
+    "model_year",
+    "source",
 ]
 
 
@@ -99,6 +103,7 @@ def ui_settings(params) -> dict:
             "max": battery.soh_threshold_max,
             "default": battery.default_soh_threshold,
         },
+        "battery_max_age_years": {"min": 3, "max": 20, "default": 10},
         "default_ev_id": "EV-REN-R5-52",
         "default_ice_id": "ICE-REN-CLIO-TCE90",
         "km_grid": KM_GRID,
@@ -149,6 +154,11 @@ def export_assets(
     }.items():
         _write_json(web_dir / name, payload)
         print(f"  Web      -> {name}")
+    # CDLA-Permissive-2.0 : le texte de la licence accompagne les données Open EV Data redistribuées.
+    licence = RAW_DIR / "external" / "LICENSE-open-ev-data.txt"
+    if licence.exists():
+        shutil.copyfile(licence, web_dir / "LICENSE-open-ev-data.txt")
+        print("  Web      -> LICENSE-open-ev-data.txt")
 
 
 if __name__ == "__main__":

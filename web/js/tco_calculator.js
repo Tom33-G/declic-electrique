@@ -109,6 +109,11 @@
     var lastReplacement = 0;
     var replacementYear = null;
     var replacementCovered = null;
+    var replacementTrigger = null;
+    var batteryRule = scenario.battery_rule || "WEAR";
+    var maxAge = scenario.battery_max_age_years === undefined ? 10 : scenario.battery_max_age_years;
+    var useWear = batteryRule !== "AGE";
+    var useAge = batteryRule !== "WEAR";
 
     for (var year = 1; year <= horizon; year++) {
       var kmNow = annualKm * year;
@@ -128,14 +133,18 @@
       if (isEv) {
         var kmSince = kmNow - annualKm * lastReplacement;
         sohValue = 100 - sohLoss(year - lastReplacement, kmSince, rangeKm, scenario.fast_dc_share, params);
-        if (sohValue < scenario.soh_threshold) {
-          var covered = year <= vehicle.battery_warranty_years && kmNow <= vehicle.battery_warranty_km;
+        var worn = useWear && sohValue < scenario.soh_threshold;
+        var aged = useAge && year - lastReplacement >= maxAge;
+        if (worn || aged) {
+          // la garantie ne paie qu'une batterie usée ; un changement planifié est toujours à la charge du propriétaire
+          var covered = worn && year <= vehicle.battery_warranty_years && kmNow <= vehicle.battery_warranty_km;
           batteryEvent = covered ? "warranty" : "paid";
           batteryCost = covered ? 0.0 : vehicle.battery_replacement_cost_eur;
           lastReplacement = year;
           if (replacementYear === null) {
             replacementYear = year;
             replacementCovered = covered;
+            replacementTrigger = worn ? "wear" : "age";
           }
         }
       }
@@ -183,7 +192,8 @@
       real_range_km: rangeKm,
       rows: rows,
       battery_replacement_year: replacementYear,
-      battery_replacement_covered: replacementCovered
+      battery_replacement_covered: replacementCovered,
+      battery_replacement_trigger: replacementTrigger
     };
   }
 
@@ -195,10 +205,13 @@
     });
   }
 
-  function breakeven(evSeries, iceSeries, annualKm) {
+  // Les séries sont des dépenses cumulées. gapAtHorizon (élec. - thermique) remplace l'écart final quand la
+  // revente est déduite à la toute fin : si les courbes ne se sont pas croisées mais que la revente rend
+  // l'électrique moins chère, la bascule est placée à l'horizon, au moment de la revente.
+  function breakeven(evSeries, iceSeries, annualKm, gapAtHorizon) {
     var diff = evSeries.map(function (e, idx) { return e - iceSeries[idx]; });
     var horizon = diff.length - 1;
-    var gap = diff[horizon];
+    var gap = gapAtHorizon === undefined || gapAtHorizon === null ? diff[horizon] : gapAtHorizon;
     if (gap > 0) {
       return { reached: false, years: null, whole_years: null, months: null, km: null, gap_at_horizon_eur: gap };
     }
@@ -207,7 +220,9 @@
       if (diff[year - 1] > 0 && diff[year] <= 0) crossing = year;
     }
     var years;
-    if (crossing === null) {
+    if (diff[horizon] > 0) {
+      years = horizon; // moins chère seulement une fois la revente encaissée
+    } else if (crossing === null) {
       years = 0.0;
     } else {
       var before = diff[crossing - 1], after = diff[crossing];
@@ -230,17 +245,22 @@
     }
     var evProjection = simulateVehicle(ev, scenario, params);
     var iceProjection = simulateVehicle(ice, scenario, params);
+    // Les courbes de dépenses sont toujours cumulées ; la revente ne se retire qu'à la toute fin.
+    var evCash = tcoSeries(evProjection, "CASH");
+    var iceCash = tcoSeries(iceProjection, "CASH");
     var evSeries = tcoSeries(evProjection, scenario.cost_basis);
     var iceSeries = tcoSeries(iceProjection, scenario.cost_basis);
+    var evTotal = evSeries[evSeries.length - 1];
+    var iceTotal = iceSeries[iceSeries.length - 1];
     var months = 12 * scenario.horizon_years;
     return {
       scenario: scenario,
       ev: evProjection,
       ice: iceProjection,
-      breakeven: breakeven(evSeries, iceSeries, scenario.annual_km),
-      savings_at_horizon_eur: iceSeries[iceSeries.length - 1] - evSeries[evSeries.length - 1],
-      monthly_cost_ev_eur: evSeries[evSeries.length - 1] / months,
-      monthly_cost_ice_eur: iceSeries[iceSeries.length - 1] / months
+      breakeven: breakeven(evCash, iceCash, scenario.annual_km, evTotal - iceTotal),
+      savings_at_horizon_eur: iceTotal - evTotal,
+      monthly_cost_ev_eur: evTotal / months,
+      monthly_cost_ice_eur: iceTotal / months
     };
   }
 

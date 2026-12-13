@@ -38,6 +38,14 @@ class CostBasis(StrEnum):
     NET_OF_RESALE = "NET_OF_RESALE"
 
 
+class BatteryRule(StrEnum):
+    """When the traction battery is replaced: worn below the SOH threshold, every N years, or whichever comes first."""
+
+    WEAR = "WEAR"
+    AGE = "AGE"
+    WEAR_OR_AGE = "WEAR_OR_AGE"
+
+
 class HomeTariff(StrEnum):
     OFF_PEAK = "OFF_PEAK"
     BASE = "BASE"
@@ -67,7 +75,8 @@ BOUNDS = {
     "battery_capacity_kwh": (15.0, 120.0),
     "annual_base_maintenance_eur": (100, 3_000),
     "brand_maintenance_multiplier": (0.70, 1.60),
-    "residual_value_5y_pct": (0.20, 0.80),
+    # no upper bound: some cars resell above their purchase price (inflation, rare models)
+    "residual_value_5y_pct": (0.0, None),
 }
 
 
@@ -133,6 +142,10 @@ class VehicleRecord(VehicleSpec):
     model: str = Field(min_length=1)
     trim: str = Field(min_length=1)
     source: str = Field(min_length=3)
+    # declic = the 64 hand-checked reference vehicles; ademe / open_ev_data = imported open data (prices estimated)
+    dataset: Literal["declic", "ademe", "open_ev_data"] = "declic"
+    # model year the figures refer to (declic: 2025 market prices; ademe: ~2022 edition; open_ev_data: per version)
+    model_year: int = Field(ge=2010, le=2030)
 
     @field_validator("vehicle_id")
     @classmethod
@@ -324,6 +337,8 @@ class Scenario(StrictModel):
     fast_dc_share: float = Field(default=0.1, ge=0, le=1)
     home_tariff: HomeTariff = HomeTariff.OFF_PEAK
     soh_threshold: float = Field(default=70, ge=65, le=80)
+    battery_rule: BatteryRule = BatteryRule.WEAR
+    battery_max_age_years: int = Field(default=10, ge=3, le=20)
     cost_mode: CostMode = CostMode.CASH_FLOW
     cost_basis: CostBasis = CostBasis.CASH
 
@@ -382,6 +397,7 @@ class VehicleProjection(StrictModel):
     rows: list[YearRow]
     battery_replacement_year: int | None
     battery_replacement_covered: bool | None
+    battery_replacement_trigger: Literal["wear", "age"] | None
 
 
 class Breakeven(StrictModel):

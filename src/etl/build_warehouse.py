@@ -128,7 +128,10 @@ def build_warehouse(path: Path = WAREHOUSE_PATH) -> Path:
         run_sql_file(con, "01_staging.sql")
         run_sql_file(con, "02_dim_models.sql")
 
-        dim = con.execute(f"SELECT {', '.join(SPEC_FIELDS)} FROM dim_vehicles ORDER BY vehicle_id").fetchdf()
+        # Tableau projections cover the 64 reference vehicles only (imported versions are for the simulator).
+        dim = con.execute(
+            f"SELECT {', '.join(SPEC_FIELDS)} FROM dim_vehicles WHERE dataset = 'declic' ORDER BY vehicle_id"
+        ).fetchdf()
         vehicles = [VehicleSpec.model_validate(row) for row in dim.to_dict(orient="records")]
         con.register("fact_frame", build_fact_projections(params, vehicles))
         con.execute("CREATE OR REPLACE TABLE fact_tco_projections AS SELECT * FROM fact_frame")
