@@ -23,6 +23,8 @@ JOIN staging_trip_factors t_ev  ON t_ev.family = 'EV'  AND t_ev.trip_profile = '
 JOIN staging_trip_factors t_ice ON t_ice.family = 'ICE' AND t_ice.trip_profile = 'MIXTE';
 
 -- Averages by (brand, segment, powertrain), (segment, powertrain) and (powertrain).
+-- DECIMAL sums are exact: a DOUBLE sum depends on the (parallel) order of the rows,
+-- which can flip the 4th decimal from one build to the next.
 -- Mirrored by src/models/fallback.py::compute_benchmarks (checked in tests).
 CREATE OR REPLACE TABLE dim_fallback_benchmarks AS
 SELECT
@@ -33,15 +35,15 @@ SELECT
     segment,
     powertrain,
     COUNT(*)                                                AS n_models,
-    ROUND(AVG(wltp_consumption), 4)                         AS wltp_consumption,
-    ROUND(AVG(real_world_factor), 4)                        AS real_world_factor,
-    ROUND(AVG(battery_capacity_kwh), 4)                     AS battery_capacity_kwh,
-    ROUND(AVG(battery_replacement_cost_eur), 4)             AS battery_replacement_cost_eur,
-    ROUND(AVG(battery_warranty_years), 4)                   AS battery_warranty_years,
-    ROUND(AVG(battery_warranty_km), 4)                      AS battery_warranty_km,
-    ROUND(AVG(annual_base_maintenance_eur), 4)              AS annual_base_maintenance_eur,
-    ROUND(AVG(brand_maintenance_multiplier), 4)             AS brand_maintenance_multiplier,
-    ROUND(AVG(residual_value_5y_pct), 4)                    AS residual_value_5y_pct,
-    ROUND(AVG(co2_malus_eur), 4)                            AS co2_malus_eur
+    CAST(ROUND(AVG(CAST(wltp_consumption AS DECIMAL(38, 10))), 4) AS DOUBLE)       AS wltp_consumption,
+    CAST(ROUND(AVG(CAST(real_world_factor AS DECIMAL(38, 10))), 4) AS DOUBLE)      AS real_world_factor,
+    CAST(ROUND(AVG(CAST(battery_capacity_kwh AS DECIMAL(38, 10))), 4) AS DOUBLE)   AS battery_capacity_kwh,
+    CAST(ROUND(AVG(CAST(battery_replacement_cost_eur AS DECIMAL(38, 10))), 4) AS DOUBLE) AS battery_replacement_cost_eur,
+    CAST(ROUND(AVG(CAST(battery_warranty_years AS DECIMAL(38, 10))), 4) AS DOUBLE) AS battery_warranty_years,
+    CAST(ROUND(AVG(CAST(battery_warranty_km AS DECIMAL(38, 10))), 4) AS DOUBLE)    AS battery_warranty_km,
+    CAST(ROUND(AVG(CAST(annual_base_maintenance_eur AS DECIMAL(38, 10))), 4) AS DOUBLE) AS annual_base_maintenance_eur,
+    CAST(ROUND(AVG(CAST(brand_maintenance_multiplier AS DECIMAL(38, 10))), 4) AS DOUBLE) AS brand_maintenance_multiplier,
+    CAST(ROUND(AVG(CAST(residual_value_5y_pct AS DECIMAL(38, 10))), 4) AS DOUBLE)  AS residual_value_5y_pct,
+    CAST(ROUND(AVG(CAST(co2_malus_eur AS DECIMAL(38, 10))), 4) AS DOUBLE)          AS co2_malus_eur
 FROM staging_vehicles
 GROUP BY GROUPING SETS ((brand, segment, powertrain), (segment, powertrain), (powertrain));
