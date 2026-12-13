@@ -524,6 +524,16 @@ details.advanced.is-empty summary { color: var(--text-3); }
 @media (max-width: 1080px) {
   .sim-layout { grid-template-columns: minmax(0, 1fr); }
   .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  /* Une seule colonne : le graphique d'abord, les réglages ensuite. */
+  .results { display: contents; }
+  #empty-state { order: 0; }
+  #tco-card { order: 1; }
+  .mode-bar { order: 2; }
+  .kpis { order: 3; }
+  .controls { order: 4; }
+  #battery-card { order: 5; }
+  #breakdown-card { order: 6; }
+  .next-link { order: 7; }
 }
 @media (max-width: 860px) {
   .cars-grid { grid-template-columns: minmax(0, 1fr); }

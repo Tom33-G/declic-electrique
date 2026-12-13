@@ -215,14 +215,7 @@
               </div>
             </div>
 
-            <div class="kpis" aria-live="polite">
-              <article class="kpi"><h3><span>Rentable au bout de</span><button type="button" class="info" data-tip="L'électrique coûte souvent plus cher à l'achat, puis moins cher à l'usage. C'est le moment où elle a fini par coûter moins cher au total.">i</button></h3><p class="kpi-value" id="kpi-breakeven"></p><p class="kpi-sub" id="kpi-breakeven-sub"></p></article>
-              <article class="kpi"><h3><span id="kpi-savings-title">Économie totale</span></h3><p class="kpi-value" id="kpi-savings"></p><p class="kpi-sub" id="kpi-savings-sub"></p></article>
-              <article class="kpi"><h3><span>Coût par mois</span><button type="button" class="info" data-tip="Tout compris (achat, énergie, entretien, batterie), divisé par le nombre de mois de la durée du graphique.">i</button></h3><p class="kpi-value kpi-pair" id="kpi-monthly"></p><p class="kpi-sub" id="kpi-monthly-sub"></p></article>
-              <article class="kpi"><h3><span>Batterie</span><button type="button" class="info" data-tip="Estimation de l'usure de la batterie selon son âge, les kilomètres et les recharges rapides. Le graphique « La batterie au fil des années », plus bas, montre l'usure année par année.">i</button></h3><p class="kpi-value" id="kpi-battery"></p><p class="kpi-sub" id="kpi-battery-sub"></p></article>
-            </div>
-
-            <figure class="chart-card">
+            <figure class="chart-card" id="tco-card">
               <div class="chart-head">
                 <figcaption>
                   <h3 id="tco-title">Total dépensé au fil des années</h3>
@@ -241,6 +234,13 @@
               <div class="chart-box tall"><canvas id="chart-tco" role="img"></canvas></div>
             </figure>
 
+            <div class="kpis" aria-live="polite">
+              <article class="kpi"><h3><span>Rentable au bout de</span><button type="button" class="info" data-tip="L'électrique coûte souvent plus cher à l'achat, puis moins cher à l'usage. C'est le moment où elle a fini par coûter moins cher au total.">i</button></h3><p class="kpi-value" id="kpi-breakeven"></p><p class="kpi-sub" id="kpi-breakeven-sub"></p></article>
+              <article class="kpi"><h3><span id="kpi-savings-title">Économie totale</span></h3><p class="kpi-value" id="kpi-savings"></p><p class="kpi-sub" id="kpi-savings-sub"></p></article>
+              <article class="kpi"><h3><span>Coût par mois</span><button type="button" class="info" data-tip="Tout compris (achat, énergie, entretien, batterie), divisé par le nombre de mois de la durée du graphique.">i</button></h3><p class="kpi-value kpi-pair" id="kpi-monthly"></p><p class="kpi-sub" id="kpi-monthly-sub"></p></article>
+              <article class="kpi"><h3><span>Batterie</span><button type="button" class="info" data-tip="Estimation de l'usure de la batterie selon son âge, les kilomètres et les recharges rapides. Le graphique « La batterie au fil des années », plus bas, montre l'usure année par année.">i</button></h3><p class="kpi-value" id="kpi-battery"></p><p class="kpi-sub" id="kpi-battery-sub"></p></article>
+            </div>
+
             <figure class="chart-card" id="battery-card">
               <figcaption>
                 <h3>La batterie au fil des années</h3>
@@ -256,7 +256,7 @@
               <p class="source-note">Repère réel&nbsp;: les voitures électriques suivies par Geotab perdent en moyenne <strong>2,3&nbsp;% de capacité par an</strong>, environ 3&nbsp;% quand elles se rechargent surtout sur bornes rapides (<a href="https://www.geotab.com/blog/ev-battery-health/" rel="noopener" target="_blank">étude Geotab 2025</a>, 22&nbsp;700 véhicules).</p>
             </figure>
 
-            <figure class="chart-card">
+            <figure class="chart-card" id="breakdown-card">
               <figcaption>
                 <h3 id="breakdown-title">Où part votre argent</h3>
                 <p class="muted">Total par type de dépense, sur la durée du graphique.</p>
