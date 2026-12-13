@@ -962,12 +962,13 @@
   function buildCatalogPicker(side, body) {
     var v = state.vehicles[side];
     var searchId = "search-" + side, listId = "list-" + side, countId = "count-" + side;
-    var search = el("input", { type: "search", id: searchId, placeholder: "Tapez le début du modèle ou la marque…", autocomplete: "off", "aria-controls": listId });
-    var list = el("div", { className: "model-list", id: listId, role: "listbox", "aria-label": "Modèles de la voiture " + side });
+    var search = el("input", { type: "search", id: searchId, placeholder: "Tapez le début du modèle ou la marque…", autocomplete: "off", "aria-controls": listId, "aria-expanded": "false" });
+    var list = el("div", { className: "model-list", id: listId, role: "listbox", hidden: "", "aria-label": "Modèles de la voiture " + side });
     var count = el("p", { className: "model-count muted", id: countId, "aria-live": "polite" });
-    body.appendChild(el("div", { className: "search-select" }, [
-      el("label", { for: searchId, className: "label", text: "Modèle" }), search, list, count
-    ]));
+    var box = el("div", { className: "search-select" }, [
+      el("label", { for: searchId, className: "label", text: "Modèle" }), search, count, list
+    ]);
+    body.appendChild(box);
     search.value = v.query;
     var entries = [], active = -1;
 
@@ -995,6 +996,23 @@
       return out;
     }
 
+    function isOpen() { return !list.hidden; }
+
+    function open() {
+      if (isOpen()) return;
+      list.hidden = false;
+      search.setAttribute("aria-expanded", "true");
+      var selectedRow = list.querySelector(".is-selected");
+      if (selectedRow && !v.query) list.scrollTop = selectedRow.offsetTop;
+    }
+
+    function close() {
+      list.hidden = true;
+      active = -1;
+      search.setAttribute("aria-expanded", "false");
+      search.removeAttribute("aria-activedescendant");
+    }
+
     function choose(value) {
       var saved = findSaved(value);
       if (!saved && !byId[value]) return;
@@ -1002,13 +1020,16 @@
       v.catalogId = value;
       v.price = saved ? saved.spec.purchase_price_eur : byId[value].purchase_price_eur;
       v.overrides = {};
+      v.query = "";
       resolveSide(side);
       if (wasSaved !== !!saved) {
         buildVehicleBody(side);
       } else {
         $("price-" + side)._show();
         refreshVehicleMeta(side);
+        search.value = "";
         fill();
+        close();
       }
       scheduleRender();
     }
@@ -1016,10 +1037,9 @@
     function moveActive(step) {
       var n = entries.length;
       active = active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n;
-      Array.prototype.forEach.call(list.querySelectorAll(".model-row"), function (row, i) {
-        row.classList.toggle("is-active", i === active);
-      });
-      var row = list.querySelectorAll(".model-row")[active];
+      var rows = list.querySelectorAll(".model-row");
+      Array.prototype.forEach.call(rows, function (row, i) { row.classList.toggle("is-active", i === active); });
+      var row = rows[active];
       if (row) {
         search.setAttribute("aria-activedescendant", row.id);
         row.scrollIntoView({ block: "nearest" });
@@ -1056,17 +1076,28 @@
         list.appendChild(el("p", { className: "model-empty muted", text: "Aucun modèle ne correspond. Essayez un autre mot, ou utilisez « + Véhicule personnalisé »." }));
       }
       count.textContent = entries.length ? plural(entries.length, "modèle", "modèles") : "";
-      var selectedRow = list.querySelector(".is-selected");
-      if (selectedRow && !v.query) list.scrollTop = selectedRow.offsetTop;
     }
 
     fill();
-    search.addEventListener("input", function () { v.query = search.value; fill(); });
+    close();
+    search.addEventListener("focus", open);
+    search.addEventListener("click", open);
+    search.addEventListener("input", function () { v.query = search.value; fill(); open(); });
+    // La liste se referme dès que le focus quitte le bloc (clic ailleurs, Tab, autre champ).
+    box.addEventListener("focusout", function (event) {
+      if (!box.contains(event.relatedTarget)) close();
+    });
+    // Un clic sur une ligne ne doit pas retirer le focus du champ avant la sélection.
+    list.addEventListener("mousedown", function (event) { event.preventDefault(); });
     search.addEventListener("keydown", function (event) {
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (event.key === "Escape") {
+        event.preventDefault(); // évite que le champ « recherche » se vide et rouvre la liste
+        close();
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
+        if (!isOpen()) { open(); return; }
         if (entries.length) moveActive(event.key === "ArrowDown" ? 1 : -1);
-      } else if (event.key === "Enter") {
+      } else if (event.key === "Enter" && isOpen()) {
         var pick = entries[active < 0 ? 0 : active];
         if (pick) { event.preventDefault(); choose(pick.id); }
       }
