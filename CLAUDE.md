@@ -71,6 +71,15 @@ puis la spécification d'origine.
   (« Modifier ce véhicule » rouvre la fiche, l'enregistrement remplace l'original). En véhicule personnalisé,
   les bulles (i) indiquent la moyenne marque + catégorie utilisée (ou le repli toutes marques).
 
+- Lot 4 (design) : pages en hash — `#comparer` (défaut ; `#simulateur` redirige), `#annees` (tableau + CSV),
+  `#observatoire`, `#methodologie` ; navigation et compte dans le menu du bouton rond (en haut à droite).
+  Page Comparer en deux parties sans numéro : titres « Vos deux voitures. » / « Le verdict. » en bordeaux, suite en gris.
+  Pas de texte d'introduction : l'en-tête affiche « Quels véhicules comparons-nous aujourd'hui, Prénom ? »,
+  révélé mot par mot à l'arrivée sur Comparer (sans prénom si déconnecté ; pas d'animation si mouvement réduit).
+- Batterie : graphique SOH (garantie en fond, seuil pointillé, remontée à 100 % au remplacement) + phrase
+  « perd environ X % par an sur 10 ans » découpée âge / kilomètres / recharges rapides (même formule que le moteur).
+  Repère cité : Geotab 2025, 2,3 %/an en moyenne (le 1,8 % de 2024 a été révisé).
+
 ## Commandes
 
 ```

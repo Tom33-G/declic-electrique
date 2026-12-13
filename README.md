@@ -28,6 +28,8 @@ tout dans le navigateur avec un moteur JavaScript **testé au centime près** co
 | **Zéro blocage** | Modèle inconnu ? Cascade de repli transparente : modèle exact → marque + motorisation + segment → segment + motorisation → motorisation (marché). La source est affichée et tout reste modifiable. |
 | **Comptes locaux** | Connexion email + mot de passe, sans serveur : les comptes vivent dans le navigateur (mot de passe haché en PBKDF2-SHA256, jamais stocké en clair). Un véhicule personnalisé peut être enregistré et réapparaît dans une section « ★ Mes véhicules » du catalogue. |
 | **Vue longue durée** | Jauge 10 à 30 ans : la durée du graphique fixe tous les chiffres (courbes, chiffres clés, barres, tableau). |
+| **Batterie lisible** | Graphique « La batterie au fil des années » (capacité restante, période sous garantie, seuil et remplacements) et une phrase qui chiffre l'usure annuelle : âge, kilomètres, recharges rapides. Repère réel : Geotab 2025, 2,3 %/an en moyenne. |
+| **Design épuré, plusieurs pages** | Menu rond en haut à droite ; pages Comparer (deux étapes : vos voitures, le verdict), Année par année (tableau + CSV), Observatoire, Méthodologie. Mode sombre, champs en 16 px sur mobile. |
 | **Vocabulaire simple** | Libellés sans jargon et petites bulles (i) qui expliquent chaque notion en une phrase. |
 
 ## Démarrage rapide
@@ -58,7 +60,7 @@ src/etl/build_warehouse.py         DuckDB : 01_staging → 02_dim_models → fac
 src/etl/export_assets.py
    ├── data/exports/tableau/*.csv  → Tableau Public (docs/TABLEAU_SETUP.md)
    └── web/assets/data/*.json      → web/js/tco_calculator.js (miroir du moteur Python)
-                                      web/index.html : Simulateur · Observatoire · Méthodologie
+                                      web/index.html : Comparer · Année par année · Observatoire · Méthodologie
 ```
 
 ```text
@@ -85,7 +87,7 @@ src/etl/export_assets.py
 | Batterie | `SOH(t) = 100 − (α·t^0,85 + β·K(t)/Autonomie · (1 + 0,65·p_DC))` |
 | Bascule | dernier croisement EV < thermique, interpolé entre t−1 et t |
 
-Détail et hypothèses chiffrées : onglet **Méthodologie** du site.
+Détail et hypothèses chiffrées : page **Méthodologie** du site.
 
 ## Qualité
 
@@ -103,7 +105,7 @@ Détail et hypothèses chiffrées : onglet **Méthodologie** du site.
 
 1. **GitHub Pages** : *Settings > Pages > Source : GitHub Actions*. Chaque push sur `main` teste puis publie `web/`.
 2. **Tableau Public** : suivre [docs/TABLEAU_SETUP.md](docs/TABLEAU_SETUP.md), puis renseigner l'URL dans `web/js/config.js`.
-   Sans URL, l'onglet Observatoire affiche un aperçu local de la même matrice.
+   Sans URL, la page Observatoire affiche un aperçu local de la même matrice.
 
 ![Observatoire](docs/img/observatoire.png)
 

@@ -430,11 +430,43 @@
     var email = Auth.current();
     $("login-open").hidden = !!email;
     $("account-user").hidden = !email;
+    $("login-intro").hidden = !!email;
     $("account-email").textContent = email || "";
     $("account-email").title = email || "";
-    var first = email ? Auth.profile().firstName : "";
-    $("greeting").hidden = !email;
-    $("greeting").textContent = email ? "Quels véhicules comparons-nous aujourd'hui" + (first ? ", " + first : "") + " ?" : "";
+    var profile = email ? Auth.profile() : {};
+    var first = email ? profile.firstName : "";
+    var fullName = email ? [profile.firstName, profile.lastName].filter(Boolean).join(" ") : "";
+    $("account-name").textContent = fullName || email || "";
+    $("account-avatar").textContent = (fullName || email || "?").charAt(0).toUpperCase();
+    greetingText = "Quels véhicules comparons-nous aujourd'hui" + (first ? ", " + first : "") + "\u00a0?";
+    updateHeaderTitle();
+  }
+
+  // Header title: the greeting on « Comparer » (revealed word by word), else the page name.
+  var greetingText = "Quels véhicules comparons-nous aujourd'hui\u00a0?";
+  var activeView = null;
+  var headerText = null;
+
+  function updateHeaderTitle() {
+    if (!activeView) return;
+    var isGreeting = activeView === "comparer";
+    var text = isGreeting ? greetingText : VIEW_TITLES[activeView];
+    if (text === headerText) return;
+    headerText = text;
+    var el = $("page-name");
+    el.textContent = "";
+    el.classList.toggle("is-greeting", isGreeting);
+    if (!isGreeting) { el.textContent = text; return; }
+    el.setAttribute("aria-label", text);
+    text.split(" ").forEach(function (word, i) {
+      if (i) el.appendChild(document.createTextNode(" "));
+      var span = document.createElement("span");
+      span.className = "word";
+      span.setAttribute("aria-hidden", "true");
+      span.style.setProperty("--i", i);
+      span.textContent = word;
+      el.appendChild(span);
+    });
   }
 
   function onAuthChange() {
@@ -568,7 +600,7 @@
   }
 
   function boot() {
-    initTabs();
+    initMenu();
     initTooltips();
     initAuth();
     Promise.all([fetchJson("catalog_and_benchmarks.json"), fetchJson("simulation_params.json")])
@@ -724,46 +756,75 @@
     };
   }
 
-  // ================================================================== tabs
+  // ================================================================== pages + menu rond
 
-  var VIEWS = ["simulateur", "observatoire", "methodologie"];
+  var VIEWS = ["comparer", "annees", "observatoire", "methodologie"];
+  var VIEW_TITLES = { comparer: "Comparer", annees: "Année par année", observatoire: "Observatoire", methodologie: "Méthodologie" };
+  var VIEW_ALIASES = { simulateur: "comparer", "": "comparer" }; // anciens liens
 
   function currentView() {
     var hash = location.hash.replace("#", "");
-    return VIEWS.indexOf(hash) === -1 ? "simulateur" : hash;
+    if (VIEW_ALIASES[hash] !== undefined) return VIEW_ALIASES[hash];
+    return VIEWS.indexOf(hash) === -1 ? "comparer" : hash;
   }
 
-  function initTabs() {
-    var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
-    tabs.forEach(function (tab, index) {
-      tab.addEventListener("click", function () {
-        if (location.hash !== "#" + tab.dataset.view) location.hash = tab.dataset.view;
-        else showView(tab.dataset.view);
-      });
-      tab.addEventListener("keydown", function (event) {
-        var delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-        if (!delta) return;
-        var next = tabs[(index + delta + tabs.length) % tabs.length];
-        next.focus();
-        next.click();
-      });
+  function menuOpen() { return !$("site-menu").hidden; }
+
+  function setMenu(open, restoreFocus) {
+    var button = $("menu-button");
+    $("site-menu").hidden = !open;
+    $("menu-backdrop").hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    if (open) {
+      var first = document.querySelector('.menu-link[aria-current="page"]') || document.querySelector(".menu-link");
+      if (first) first.focus();
+    } else if (restoreFocus) {
+      button.focus();
+    }
+  }
+
+  function initMenu() {
+    $("menu-button").addEventListener("click", function () { setMenu(!menuOpen(), true); });
+    $("menu-backdrop").addEventListener("click", function () { setMenu(false, false); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && menuOpen()) { event.preventDefault(); setMenu(false, true); }
     });
+    // Le focus ne sort pas du menu au clavier tant qu'il est ouvert (Tab boucle).
+    $("site-menu").addEventListener("keydown", function (event) {
+      if (event.key !== "Tab") return;
+      var items = Array.prototype.filter.call($("site-menu").querySelectorAll("a, button"), function (n) { return n.offsetParent !== null; });
+      items.push($("menu-button"));
+      var index = items.indexOf(document.activeElement);
+      var next = event.shiftKey ? (index <= 0 ? items.length - 1 : index - 1) : (index + 1) % items.length;
+      event.preventDefault();
+      items[next].focus();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".menu-link"), function (link) {
+      link.addEventListener("click", function () { setMenu(false, false); });
+    });
+    $("login-open").addEventListener("click", function () { setMenu(false, false); });
+    $("logout").addEventListener("click", function () { setMenu(false, false); });
     window.addEventListener("hashchange", function () { showView(currentView()); });
-    showView(currentView());
+    showView(currentView(), true);
   }
 
-  function showView(name) {
-    VIEWS.forEach(function (view) {
-      var active = view === name;
-      $("view-" + view).hidden = !active;
-      var tab = $("tab-" + view);
-      tab.setAttribute("aria-selected", active ? "true" : "false");
-      tab.tabIndex = active ? 0 : -1;
+  function showView(name, initial) {
+    VIEWS.forEach(function (view) { $("view-" + view).hidden = view !== name; });
+    Array.prototype.forEach.call(document.querySelectorAll(".menu-link"), function (link) {
+      if (link.dataset.view === name) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
+    activeView = name;
+    $("page-name").removeAttribute("aria-label");
+    updateHeaderTitle();
+    document.title = (name === "comparer" ? "" : VIEW_TITLES[name] + " — ") + "Déclic Électrique — électrique ou thermique, le vrai coût";
+    if (!initial) window.scrollTo(0, 0);
     if (name === "observatoire" && DATA) initObservatory();
-    if (name === "simulateur" && charts.tco) {
+    if (name === "comparer" && charts.tco) {
       charts.tco.resize();
       charts.breakdown.resize();
+      if (charts.battery) charts.battery.resize();
     }
   }
 
@@ -879,8 +940,6 @@
 
   // ================================================================== vehicle cards
 
-  var WARRANTY_TIP = "Si la batterie s'use trop pendant la garantie, le constructeur la remplace gratuitement.";
-
   var SEGMENT_SINGULAR = { Citadine: "citadine", Compacte: "compacte", Berline: "berline", SUV_Familial: "SUV familial" };
   var POWERTRAIN_ADJ = { EV: "électrique", ESSENCE: "essence", DIESEL: "diesel" };
   // Repères publics vérifiés (voir la page Méthodologie) : une phrase simple par motorisation.
@@ -961,15 +1020,14 @@
     // Montant affiché = coût de la catégorie × coefficient de la marque : c'est le chiffre de la ligne « Entretien courant ».
     fields.push({ key: "annual_base_maintenance_eur", label: "Entretien courant (€/an)", min: 50, max: 5000, step: 10, withBrand: true,
       tip: "Révisions, vidanges, filtres… prix de la marque compris. Les grosses réparations (pneus, freins, embrayage…) sont ajoutées à part." });
-    fields.push({ key: "residual_value_5y_pct", label: "Valeur à la revente après 5 ans (%)", min: 0, max: Infinity, step: 1, scale: 100,
-      tip: "Ce que vaut encore la voiture après 5 ans, en % du prix payé. Plus de 100 % si elle se revend plus cher qu'achetée. " +
-        "Le même rythme continue ensuite : 110 % à 5 ans donne environ 121 % à 10 ans." });
     if (isEv) {
       fields.push({ key: "battery_capacity_kwh", label: "Taille de la batterie (kWh)", min: 15, max: 120, step: 0.1,
         tip: "Plus la batterie est grande, plus la voiture va loin avec une charge." });
-      fields.push({ key: "battery_warranty_years", label: "Garantie batterie (années)", min: 0, max: 15, step: 1, tip: WARRANTY_TIP });
-      fields.push({ key: "battery_warranty_km", label: "Garantie batterie (km)", min: 0, max: 1000000, step: 1000, tip: WARRANTY_TIP });
     }
+    // Dernier et sur toute la largeur : son intitulé tient ainsi sur une ligne.
+    fields.push({ key: "residual_value_5y_pct", label: "Valeur à la revente après 5 ans (%)", min: 0, max: Infinity, step: 1, scale: 100, wide: true,
+      tip: "Ce que vaut encore la voiture après 5 ans, en % du prix payé. Plus de 100 % si elle se revend plus cher qu'achetée. " +
+        "Le même rythme continue ensuite : 110 % à 5 ans donne environ 121 % à 10 ans." });
     return fields;
   }
 
@@ -992,14 +1050,6 @@
   var CONSUMPTION_OWN = " Vous pouvez mettre votre propre chiffre : il sera pris tel quel, seul le type de trajets l'ajuste.";
   var CONSUMPTION_END = " (C'est un chiffre officiel : en vrai, on consomme souvent un peu plus ou un peu moins selon la conduite et la météo.)" +
     CONSUMPTION_OWN;
-
-  function consumptionNote(side) {
-    var v = state.vehicles[side];
-    if ("wltp_consumption" in v.overrides) return " (votre chiffre)";
-    if (!v.resolved || v.resolved.fallback_level !== 1) return v.resolved && v.resolved.fallback_level > 1 ? " (moyenne)" : "";
-    var known = byId[v.mode === "catalog" ? v.catalogId : v.custom.refId];
-    return known && known.dataset === "open_ev_data" ? " (calculée)" : " (officielle)";
-  }
 
   // Bulle (i) de la consommation : dit d'où vient le chiffre affiché.
   function consumptionTip(side) {
@@ -1079,14 +1129,13 @@
     });
 
     body.appendChild(el("p", { className: "badge", id: "badge-" + side }));
-    body.appendChild(el("p", { className: "vehicle-summary", id: "summary-" + side }));
     body.appendChild(el("p", { className: "maintenance-line", id: "maint-" + side }));
 
     var grid = el("div", { className: "grid-2" });
     advancedFields(side).forEach(function (field) {
       var id = "adv-" + side + "-" + field.key;
       var input = el("input", { type: "number", id: id, inputmode: "decimal" });
-      grid.appendChild(el("div", { className: "field" }, [labelWithInfo(id, field.label, field.tip), input]));
+      grid.appendChild(el("div", { className: field.wide ? "field wide" : "field" }, [labelWithInfo(id, field.label, field.tip), input]));
       bindNumber(input, {
         min: field.min, max: field.max, step: field.step, scale: field.scale,
         allowEmpty: function () { return field.key === "wltp_consumption" && "wltp_consumption" in v.overrides; },
@@ -1261,7 +1310,7 @@
     var searchId = "search-" + side, listId = "list-" + side, countId = "count-" + side;
     var search = el("input", { type: "search", id: searchId, placeholder: "Tapez le début du modèle ou la marque…", autocomplete: "off", "aria-controls": listId, "aria-expanded": "false" });
     var list = el("div", { className: "model-list", id: listId, role: "listbox", hidden: "", "aria-label": "Modèles de la voiture " + side });
-    var count = el("p", { className: "model-count muted", id: countId, "aria-live": "polite" });
+    var count = el("p", { className: "model-count sr-only", id: countId, "aria-live": "polite" });
     var box = el("div", { className: "search-select" }, [
       el("label", { for: searchId, className: "label", text: "Modèle" }), search, count, list
     ]);
@@ -1688,7 +1737,7 @@
       if (input._show) input._show();
     });
     if (side === "A") { $("battery-cost").disabled = empty; $("battery-cost")._show(); }
-    ["badge-", "summary-", "maint-"].forEach(function (prefix) {
+    ["badge-", "maint-"].forEach(function (prefix) {
       var node = $(prefix + side);
       if (node) node.hidden = empty;
     });
@@ -1705,21 +1754,6 @@
       badge.textContent = text + (edited ? " · modifié par vous" : "");
       badge.title = known && level === 1 ? known.source : "";
       badge.className = "badge" + (level === 0 ? " personal" : level === 1 && dataset === "declic" && !edited ? "" : " estimated");
-    }
-    var summary = $("summary-" + side);
-    if (summary) {
-      var parts = [];
-      if (spec.powertrain === "EV") {
-        parts.push(num1.format(spec.wltp_consumption) + " kWh/100 km" + consumptionNote(side));
-        parts.push("batterie " + num0.format(spec.battery_capacity_kwh) + " kWh");
-        parts.push("garantie batterie " + spec.battery_warranty_years + " ans ou " + num0.format(spec.battery_warranty_km) + " km");
-        if (spec.eco_bonus_eur > 0) parts.push("aide " + eur.format(spec.eco_bonus_eur));
-      } else {
-        parts.push(POWERTRAIN_LABEL[spec.powertrain]);
-        parts.push(num1.format(spec.wltp_consumption) + " L/100 km" + consumptionNote(side));
-        if (spec.co2_malus_eur > 0) parts.push("malus " + eur.format(spec.co2_malus_eur));
-      }
-      summary.textContent = parts.join(" · ");
     }
     var maint = $("maint-" + side);
     if (maint) {
@@ -1744,6 +1778,7 @@
       maintenance: cssVar("--cmp-maintenance"),
       battery: cssVar("--cmp-battery"),
       resale: cssVar("--cmp-resale"),
+      accent: cssVar("--accent"),
       surface: cssVar("--surface"),
       grid: cssVar("--grid"),
       text: cssVar("--text"),
@@ -1836,8 +1871,44 @@
     }
   };
 
+  // Fond « sous garantie » et ligne pointillée du seuil de remplacement, sous la courbe de la batterie.
+  var batteryBandsPlugin = {
+    id: "batteryBands",
+    beforeDatasetsDraw: function (chart, args, opts) {
+      var area = chart.chartArea, ctx = chart.ctx, x = chart.scales.x, y = chart.scales.y;
+      ctx.save();
+      ctx.font = "600 11px system-ui, -apple-system, Inter, sans-serif";
+      if (opts.warrantyEnd > 0) {
+        var x1 = x.getPixelForValue(Math.min(opts.warrantyEnd, x.max));
+        ctx.fillStyle = opts.bandColor;
+        ctx.fillRect(area.left, area.top, x1 - area.left, area.bottom - area.top);
+        ctx.fillStyle = opts.bandText;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.textBaseline = "bottom";
+        if (x1 - area.left > 80) ctx.fillText("Sous garantie", area.left + 8, area.bottom - 6);
+      }
+      if (opts.threshold !== null && opts.threshold !== undefined) {
+        var ty = y.getPixelForValue(opts.threshold);
+        ctx.strokeStyle = opts.lineColor;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(area.left, ty);
+        ctx.lineTo(area.right, ty);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = opts.lineColor;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "top";
+        ctx.fillText("Remplacement sous " + opts.threshold + " %", area.right - 4, ty + 4);
+      }
+      ctx.restore();
+    }
+  };
+
   function initCharts() {
-    Chart.defaults.font.family = "Inter, system-ui, -apple-system, sans-serif";
+    Chart.defaults.font.family = "system-ui, -apple-system, BlinkMacSystemFont, Inter, sans-serif";
     Chart.defaults.font.size = 12;
 
     charts.tco = new Chart($("chart-tco"), {
@@ -1942,6 +2013,50 @@
       },
       plugins: [barTotalsPlugin]
     });
+    charts.battery = new Chart($("chart-battery"), {
+      type: "line",
+      data: { datasets: [{ label: "Capacité restante", data: [], borderWidth: 2, tension: 0, pointHitRadius: 10 }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 200 },
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+        layout: { padding: { top: 6, right: 8 } },
+        scales: {
+          x: {
+            type: "linear", min: 0,
+            ticks: { stepSize: 1, maxRotation: 0, autoSkip: true, autoSkipPadding: 6,
+              callback: function (value) { return value === 0 ? "Neuve" : Number.isInteger(value) ? "An " + value : ""; } },
+            grid: { display: false },
+            border: { display: false }
+          },
+          y: { max: 100, ticks: { stepSize: 10, callback: function (v) { return v + " %"; } }, border: { display: false } }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: function (items) {
+                var x = items[0].parsed.x;
+                return x === 0 ? "Batterie neuve" : "Après " + plural(x, "an", "ans");
+              },
+              label: function (item) {
+                if (item.raw.reset) return " Nouvelle batterie : 100 %";
+                return " Capacité restante : " + num0.format(item.parsed.y) + " %";
+              },
+              afterLabel: function (item) {
+                if (item.raw.reset) return "";
+                if (item.raw.event === "warranty") return "Remplacée gratuitement cette année (garantie)";
+                if (item.raw.event === "paid") return "Remplacée cette année, à vos frais";
+                return "";
+              }
+            }
+          },
+          batteryBands: { warrantyEnd: 0, threshold: null }
+        }
+      },
+      plugins: [batteryBandsPlugin]
+    });
     applyChartColors(palette());
 
     var scheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -1950,7 +2065,7 @@
 
   function applyChartColors(c) {
     Chart.defaults.color = c.text3;
-    [charts.tco, charts.breakdown].forEach(function (chart) {
+    [charts.tco, charts.breakdown, charts.battery].forEach(function (chart) {
       chart.options.scales.x.ticks.color = c.text3;
       chart.options.scales.y.ticks.color = chart === charts.breakdown ? c.text2 : c.text3;
       chart.options.scales.x.grid.color = c.grid;
@@ -1965,6 +2080,12 @@
     plugins.breakevenMarker.surface = c.surface;
     plugins.endLabels.color = c.text2;
     charts.breakdown.options.plugins.barTotals.color = c.text;
+    var bds = charts.battery.data.datasets[0];
+    bds.borderColor = c.ev; bds.backgroundColor = c.ev; bds.pointBackgroundColor = c.surface; bds.pointBorderColor = c.ev;
+    var bands = charts.battery.options.plugins.batteryBands;
+    bands.bandColor = colorMix(c.accent, 0.1);
+    bands.bandText = c.text2;
+    bands.lineColor = c.text3;
   }
 
   // ================================================================== render
@@ -2025,7 +2146,9 @@
       renderKpis(result, sc, evSpec, iceSpec);
       renderTcoChart(result, sc, evSpec, iceSpec);
       renderBreakdown(result, sc, iceSpec);
+      renderBattery(result, sc, evSpec);
       renderTable(result, sc, iceSpec);
+      renderYearsContext(result, sc, evSpec, iceSpec);
       $("export-csv").disabled = !result.complete;
       $("export-csv").title = result.complete ? "" : "Disponible quand les deux voitures sont choisies";
     } catch (error) {
@@ -2218,6 +2341,83 @@
       (!result.complete ? "" : marker.x === null ? "Pas de point de rentabilité sur la période." : marker.label + "."));
   }
 
+  // Couleur avec transparence (pour les fonds des graphiques), à partir d'une couleur CSS hexadécimale.
+  function colorMix(hex, alpha) {
+    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex).trim());
+    if (!m) return "rgba(4, 120, 87, " + alpha + ")";
+    return "rgba(" + parseInt(m[1], 16) + ", " + parseInt(m[2], 16) + ", " + parseInt(m[3], 16) + ", " + alpha + ")";
+  }
+
+  // Usure moyenne par an sur 10 ans, découpée comme dans le moteur (âge, kilomètres, recharges rapides).
+  function batteryWear(spec, sc) {
+    var b = state.params.rules.battery;
+    var range = TCO.realRangeKm(spec, sc, state.params);
+    var years = 10;
+    var calendar = b.alpha_cal * Math.pow(years, b.calendar_exponent);
+    var cycling = b.beta_cyc * (sc.annual_km * years) / range;
+    var fast = cycling * b.dc_stress_factor * sc.fast_dc_share;
+    return { perYear: (calendar + cycling + fast) / years, age: calendar / years, km: cycling / years, fast: fast / years, range: range };
+  }
+
+  function renderBattery(result, sc, evSpec) {
+    var chart = charts.battery;
+    var ds = chart.data.datasets[0];
+    var bands = chart.options.plugins.batteryBands;
+    var useWear = sc.battery_rule !== "AGE";
+    chart.options.scales.x.max = sc.horizon_years;
+    bands.threshold = useWear ? sc.soh_threshold : null;
+    $("legend-threshold").hidden = !useWear;
+    if (!result.ev || !evSpec) {
+      ds.data = [];
+      bands.warrantyEnd = 0;
+      chart.options.scales.y.min = 50;
+      $("battery-wear").textContent = "Choisissez une voiture électrique pour voir comment sa batterie s'use, année après année.";
+      $("legend-warranty").hidden = true;
+      chart.update();
+      $("chart-battery").setAttribute("aria-label", "Graphique vide : aucune voiture électrique choisie.");
+      return;
+    }
+    var points = [];
+    result.ev.rows.forEach(function (row) {
+      var soh = row.year === 0 ? 100 : row.soh_pct;
+      points.push({ x: row.year, y: soh, event: row.battery_event });
+      if (row.battery_event !== "none") points.push({ x: row.year, y: 100, reset: true });
+    });
+    ds.data = points;
+    ds.pointRadius = points.map(function (p) { return p.event && p.event !== "none" ? 5 : 0; });
+    ds.pointBorderWidth = 2;
+    var lowest = Math.min.apply(null, points.map(function (p) { return p.y; }).concat([useWear ? sc.soh_threshold : 100]));
+    chart.options.scales.y.min = Math.min(50, Math.floor((lowest - 5) / 10) * 10);
+    var warrantyEnd = Math.min(evSpec.battery_warranty_years, sc.annual_km > 0 ? evSpec.battery_warranty_km / sc.annual_km : evSpec.battery_warranty_years);
+    bands.warrantyEnd = warrantyEnd;
+    $("legend-warranty").hidden = warrantyEnd <= 0;
+    chart.update();
+
+    var w = batteryWear(evSpec, sc);
+    var parts = "<strong>" + num1.format(w.perYear) + " % de capacité par an</strong> en moyenne sur 10 ans : " +
+      num1.format(w.age) + " % à cause de l'âge (même quand elle ne roule pas) et " + num1.format(w.km + w.fast) + " % à cause des kilomètres";
+    if (w.fast >= 0.05) parts += ", dont " + num1.format(w.fast) + " % dus aux recharges rapides";
+    $("battery-wear").innerHTML = "Avec vos réglages, elle perd environ " + parts + ". Plus vous roulez, plus elle s'use vite.";
+    var lastRow = result.ev.rows[result.ev.rows.length - 1];
+    $("chart-battery").setAttribute("aria-label", "Capacité de la batterie année après année : " + num0.format(lastRow.soh_pct) +
+      " % après " + plural(sc.horizon_years, "an", "ans") + (result.ev.battery_replacement_year ? ", remplacée l'année " + result.ev.battery_replacement_year : "") + ".");
+  }
+
+  // Rappel des choix en haut de la page « Année par année ».
+  function renderYearsContext(result, sc, evSpec, iceSpec) {
+    var node = $("annees-context");
+    if (!evSpec && !iceSpec) {
+      node.innerHTML = 'Choisissez d\'abord vos deux voitures sur la page <a href="#comparer">Comparer</a>.';
+      return;
+    }
+    var cars = [];
+    cars.push("<strong>Électrique</strong> : " + (evSpec ? escapeHtml(evSpec.label) : "à choisir"));
+    cars.push("<strong>" + (iceSpec ? iceLabel(iceSpec) : "Thermique") + "</strong> : " + (iceSpec ? escapeHtml(iceSpec.label) : "à choisir"));
+    node.innerHTML = cars.join(" · ") + "<br>" + plural(sc.horizon_years, "an", "ans") + " · " + num0.format(sc.annual_km) + " km/an · " +
+      TRIP_LABEL[sc.trip_profile] + " · " + MODE_LABEL[sc.cost_mode].toLowerCase() + " · " +
+      (sc.cost_basis === "CASH" ? "sans la revente" : "revente déduite") + '. <a href="#comparer">Modifier</a>';
+  }
+
   function sumRows(projection, key) {
     var total = 0;
     projection.rows.forEach(function (row) {
@@ -2296,7 +2496,7 @@
       '<tr><th scope="col">Année</th><th scope="col">Km parcourus</th>' +
       '<th scope="col" class="sep">Recharge</th><th scope="col">Entretien</th><th scope="col">Batterie</th>' +
       '<th scope="col" title="Capacité restante de la batterie">État batterie</th><th scope="col">' + totalLabel + "</th>" +
-      '<th scope="col" class="sep">Carburant</th><th scope="col">Entretien</th><th scope="col">Dépenses de l\'année</th><th scope="col">' + totalLabel + "</th>" +
+      '<th scope="col" class="sep">Carburant</th><th scope="col">Entretien</th><th scope="col">Dépenses de l\'an</th><th scope="col">' + totalLabel + "</th>" +
       '<th scope="col" class="sep">Économie élec.</th></tr></thead>';
     function money(value) { return value === null || value === undefined ? "—" : eur.format(Math.round(value)); }
     var body = tableRows(result, sc).map(function (r) {
