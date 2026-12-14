@@ -599,8 +599,22 @@
     });
   }
 
+  // Bouton « OK, voir le graphique » : descend au verdict (titre + graphique).
+  function initGoButton() {
+    $("go-verdict").addEventListener("click", function () {
+      var target = $("step-verdict");
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var header = document.querySelector(".site-header");
+      var top = target.getBoundingClientRect().top + window.pageYOffset - (header ? header.offsetHeight : 0) - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    });
+  }
+
   function boot() {
     initMenu();
+    initGoButton();
     initTooltips();
     initAuth();
     Promise.all([fetchJson("catalog_and_benchmarks.json"), fetchJson("simulation_params.json")])

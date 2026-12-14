@@ -100,8 +100,8 @@
                 <h2>Voiture A <span class="muted">· Électrique</span></h2>
               </div>
               <div class="segmented small" role="radiogroup" aria-label="Choix de la voiture A">
-                <button type="button" role="radio" data-mode="catalog">Choisir un modèle</button>
-                <button type="button" role="radio" data-mode="custom">+ Véhicule personnalisé</button>
+                <button type="button" role="radio" data-mode="catalog"><span class="label-long">Choisir un modèle</span><span class="label-short" aria-hidden="true">Liste</span></button>
+                <button type="button" role="radio" data-mode="custom"><span class="label-long">+ Véhicule personnalisé</span><span class="label-short" aria-hidden="true">+ Perso</span></button>
               </div>
               <div class="vehicle-body"></div>
             </div>
@@ -111,11 +111,16 @@
                 <h2>Voiture B <span class="muted">· Essence ou diesel</span></h2>
               </div>
               <div class="segmented small" role="radiogroup" aria-label="Choix de la voiture B">
-                <button type="button" role="radio" data-mode="catalog">Choisir un modèle</button>
-                <button type="button" role="radio" data-mode="custom">+ Véhicule personnalisé</button>
+                <button type="button" role="radio" data-mode="catalog"><span class="label-long">Choisir un modèle</span><span class="label-short" aria-hidden="true">Liste</span></button>
+                <button type="button" role="radio" data-mode="custom"><span class="label-long">+ Véhicule personnalisé</span><span class="label-short" aria-hidden="true">+ Perso</span></button>
               </div>
               <div class="vehicle-body"></div>
             </div>
+        </div>
+        <div class="go-row">
+          <button type="button" class="go-button" id="go-verdict">OK, voir le graphique
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
         </div>
       </section>
 
