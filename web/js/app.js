@@ -592,8 +592,15 @@
 
   // ================================================================== data loading
 
+  // « ?v=… » de app.js (remplacé à chaque déploiement) : force le rechargement des données après une mise à jour.
+  var ASSET_VERSION = (function () {
+    var script = document.querySelector('script[src*="app.js"]');
+    var match = script && /[?&]v=([^&]+)/.exec(script.getAttribute("src"));
+    return match ? "?v=" + match[1] : "";
+  })();
+
   function fetchJson(name) {
-    return fetch(CFG.dataPath + name).then(function (response) {
+    return fetch(CFG.dataPath + name + ASSET_VERSION).then(function (response) {
       if (!response.ok) throw new Error(name + " : HTTP " + response.status);
       return response.json();
     });
@@ -1322,7 +1329,7 @@
   function buildCatalogPicker(side, body) {
     var v = state.vehicles[side];
     var searchId = "search-" + side, listId = "list-" + side, countId = "count-" + side;
-    var search = el("input", { type: "search", id: searchId, placeholder: "Tapez le début du modèle ou la marque…", autocomplete: "off", "aria-controls": listId, "aria-expanded": "false" });
+    var search = el("input", { type: "search", id: searchId, placeholder: window.matchMedia("(max-width: 600px)").matches ? "Ex. Zoé, Clio…" : "Tapez le début du modèle ou la marque…", autocomplete: "off", "aria-controls": listId, "aria-expanded": "false" });
     var list = el("div", { className: "model-list", id: listId, role: "listbox", hidden: "", "aria-label": "Modèles de la voiture " + side });
     var count = el("p", { className: "model-count sr-only", id: countId, "aria-live": "polite" });
     var box = el("div", { className: "search-select" }, [
